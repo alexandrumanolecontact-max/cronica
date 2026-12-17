@@ -28,12 +28,14 @@ import { useCronica } from '../../context/CronicaContext';
 import {
   computeRecoveryStatus2027,
   computeSessionPrescriptions2027,
+  getPhaseForSession,
   getSessionPlan2027,
   resolveWorkoutProgramState,
   SESSION_TYPE_META,
   TOTAL_SESSIONS_2027,
   type ProtocolStep,
 } from '../../data/workoutPlan2027';
+import { computePostureStats } from '../../data/posturePlan2027';
 import { computeBarracksAnalytics } from '../../engine/barracksAnalytics';
 import { addDaysISO, daysBetweenISO } from '../../engine/cityEngine';
 import { calculatePlateLoading } from '../../engine/plateCalculator';
@@ -89,6 +91,12 @@ export const BarracksModule: React.FC = () => {
   const recoveryStatus = useMemo(
     () => computeRecoveryStatus2027(state.workouts, programState, todayISO, daysBetweenISO, addDaysISO),
     [state.workouts, programState, todayISO]
+  );
+
+  const postureStats = useMemo(() => computePostureStats(state, todayISO), [state, todayISO]);
+  const currentProgramPhase = useMemo(
+    () => getPhaseForSession(programState.currentSessionNumber).phase,
+    [programState.currentSessionNumber]
   );
 
   const analytics = useMemo(() => computeBarracksAnalytics(state), [state]);
@@ -374,12 +382,26 @@ export const BarracksModule: React.FC = () => {
         />
       )}
 
-      {/* TAB 3 — RUTINA LIVE 10 MIN SPATE */}
+      {/* TAB 3 — RUTINA DE ÎNDREPTAT SPATELE & POSTURĂ (FAZELE 1–4 · PLAN A/B) */}
       {tab === 'back' && (
         <LiveBackRoutineCoach
+          defaultPhase={currentProgramPhase}
+          postureStats={postureStats}
           alreadyDoneToday={Boolean(todayLog.habits.back_routine)}
-          onComplete={() => {
-            if (!todayLog.habits.back_routine) {
+          onComplete={({ phase, planMode, durationMin: backDur }) => {
+            if (!postureStats.loggedBackOnlyToday) {
+              addWorkout({
+                date: todayISO,
+                templateId: 'back_only',
+                title: `Postură & Spate · Faza ${phase} (Plan ${planMode})`,
+                durationMin: backDur,
+                totalVolumeKg: 0,
+                kneePainFree: true,
+                exercises: [],
+                phaseNumber: phase,
+                notes: `Rutina de îndreptat spatele — Faza ${phase}, Plan ${planMode} (${backDur} min)`,
+              });
+            } else if (!todayLog.habits.back_routine) {
               toggleHabit('back_routine', todayISO);
             }
           }}
