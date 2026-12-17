@@ -123,15 +123,16 @@ export const IsometricMap: React.FC<IsometricMapProps> = ({
   const isTimelapse = Boolean(cityOverride);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
+  const worldRef = useRef<HTMLDivElement | null>(null);
   const transformRef = useRef({ x: 0, y: 0, scale: 1 });
   const [showLabels, setShowLabels] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [activeVillagerId, setActiveVillagerId] = useState<string | null>(null);
 
-  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const dragStartRef = useRef<{ pointerId: number; x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
-  const pinchRef = useRef<{ dist: number; scale: number; midX: number; midY: number; tx: number; ty: number } | null>(null);
+  const touchDragRef = useRef<{ id: number; x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
+  const touchPinchRef = useRef<{ dist: number; scale: number; midX: number; midY: number; tx: number; ty: number } | null>(null);
+  const mouseDragRef = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
+  const lastTouchTimeRef = useRef(0);
   const suppressNextClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
 
@@ -174,7 +175,9 @@ export const IsometricMap: React.FC<IsometricMapProps> = ({
     (x: number, y: number, scale: number) => {
       const next = clampTransform(x, y, scale);
       transformRef.current = next;
-      setTransform(next);
+      if (worldRef.current) {
+        worldRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
+      }
     },
     [clampTransform]
   );
@@ -187,9 +190,9 @@ export const IsometricMap: React.FC<IsometricMapProps> = ({
 
     const isPortrait = rect.height > rect.width;
     const coverScale = Math.max(rect.width / WORLD_W, rect.height / WORLD_H);
-    const initialScale = isPortrait ? coverScale * 1.32 : coverScale * 1.02;
+    const initialScale = isPortrait ? coverScale * 1.12 : coverScale * 1.02;
     const x = (rect.width - WORLD_W * initialScale) / 2;
-    const y = (rect.height - WORLD_H * initialScale) * (isPortrait ? 0.56 : 0.50);
+    const y = (rect.height - WORLD_H * initialScale) * (isPortrait ? 0.54 : 0.50);
 
     applyTransform(x, y, initialScale);
   }, [applyTransform]);
@@ -231,138 +234,215 @@ export const IsometricMap: React.FC<IsometricMapProps> = ({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       zoomBy(e.deltaY < 0 ? 1.14 : 0.88, e.clientX, e.clientY);
     };
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
-  }, [zoomBy]);
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('[data-map-overlay]')) {
-      return;
-    }
+    const scheduleSuppressClear = () => {
+      if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 120);
+    };
 
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Native Touch Engine: 1-finger smooth pan anywhere + optional 2-finger pinch zoom
+    const handleTouchStart = (e: TouchEvent) => {
+      if ((e.target as HTMLElement | null)?.closest('[data-map-overlay]')) {
+        return;
+      }
+      lastTouchTimeRef.current = Date.now();
 
-    if (pointersRef.current.size === 1) {
-      const cur = transformRef.current;
-      dragStartRef.current = {
-        pointerId: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        tx: cur.x,
-        ty: cur.y,
-        moved: false,
-      };
-      pinchRef.current = null;
-    } else if (pointersRef.current.size === 2) {
-      // Transition cleanly into 2-finger pinch + pan
-      const pts = Array.from(pointersRef.current.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const rect = containerRef.current?.getBoundingClientRect();
-      const cur = transformRef.current;
-      pinchRef.current = {
-        dist: Math.max(12, dist),
-        scale: cur.scale,
-        midX: (pts[0].x + pts[1].x) / 2 - (rect?.left || 0),
-        midY: (pts[0].y + pts[1].y) / 2 - (rect?.top || 0),
-        tx: cur.x,
-        ty: cur.y,
-      };
-      dragStartRef.current = null;
-      suppressNextClickRef.current = true;
-      setIsDragging(true);
-      for (const pid of pointersRef.current.keys()) {
-        try {
-          e.currentTarget.setPointerCapture(pid);
-        } catch {
-          // Safe ignore on synthetic / already-captured touch pointers
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const cur = transformRef.current;
+        touchDragRef.current = {
+          id: t.identifier,
+          x: t.clientX,
+          y: t.clientY,
+          tx: cur.x,
+          ty: cur.y,
+          moved: false,
+        };
+        touchPinchRef.current = null;
+      } else if (e.touches.length >= 2) {
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const rect = el.getBoundingClientRect();
+        const cur = transformRef.current;
+        touchPinchRef.current = {
+          dist: Math.max(12, dist),
+          scale: cur.scale,
+          midX: (t0.clientX + t1.clientX) / 2 - rect.left,
+          midY: (t0.clientY + t1.clientY) / 2 - rect.top,
+          tx: cur.x,
+          ty: cur.y,
+        };
+        touchDragRef.current = null;
+        suppressNextClickRef.current = true;
+        setIsDragging(true);
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if ((e.target as HTMLElement | null)?.closest('[data-map-overlay]')) {
+        return;
+      }
+      lastTouchTimeRef.current = Date.now();
+
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const rect = el.getBoundingClientRect();
+        const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const curMidX = (t0.clientX + t1.clientX) / 2 - rect.left;
+        const curMidY = (t0.clientY + t1.clientY) / 2 - rect.top;
+
+        if (!touchPinchRef.current) {
+          const cur = transformRef.current;
+          touchPinchRef.current = {
+            dist: Math.max(12, curDist),
+            scale: cur.scale,
+            midX: curMidX,
+            midY: curMidY,
+            tx: cur.x,
+            ty: cur.y,
+          };
+          touchDragRef.current = null;
+          suppressNextClickRef.current = true;
+        }
+
+        const pinch = touchPinchRef.current;
+        const rawRatio = Math.max(0.2, Math.min(5, curDist / pinch.dist));
+        const clampedTarget = clampTransform(pinch.tx, pinch.ty, pinch.scale * rawRatio);
+        const effectiveRatio = pinch.scale > 0 ? clampedTarget.scale / pinch.scale : 1;
+
+        const nx = curMidX - (pinch.midX - pinch.tx) * effectiveRatio;
+        const ny = curMidY - (pinch.midY - pinch.ty) * effectiveRatio;
+        applyTransform(nx, ny, clampedTarget.scale);
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        if (!touchDragRef.current) {
+          const cur = transformRef.current;
+          touchDragRef.current = {
+            id: t.identifier,
+            x: t.clientX,
+            y: t.clientY,
+            tx: cur.x,
+            ty: cur.y,
+            moved: false,
+          };
+        }
+        const drag = touchDragRef.current;
+        const dx = t.clientX - drag.x;
+        const dy = t.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) > 5) {
+          drag.moved = true;
+          suppressNextClickRef.current = true;
+          setIsDragging(true);
+        }
+        if (drag.moved) {
+          e.preventDefault();
+          applyTransform(drag.tx + dx, drag.ty + dy, transformRef.current.scale);
         }
       }
-    }
-  };
+    };
 
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointersRef.current.has(e.pointerId)) return;
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const handleTouchEnd = (e: TouchEvent) => {
+      lastTouchTimeRef.current = Date.now();
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const cur = transformRef.current;
+        touchPinchRef.current = null;
+        touchDragRef.current = {
+          id: t.identifier,
+          x: t.clientX,
+          y: t.clientY,
+          tx: cur.x,
+          ty: cur.y,
+          moved: true,
+        };
+        suppressNextClickRef.current = true;
+        return;
+      }
 
-    if (pointersRef.current.size >= 2 && pinchRef.current) {
-      const pinch = pinchRef.current;
-      const pts = Array.from(pointersRef.current.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const rect = containerRef.current?.getBoundingClientRect();
-      const curMidX = (pts[0].x + pts[1].x) / 2 - (rect?.left || 0);
-      const curMidY = (pts[0].y + pts[1].y) / 2 - (rect?.top || 0);
+      if (e.touches.length === 0) {
+        const didMove = Boolean(touchDragRef.current?.moved || touchPinchRef.current);
+        touchDragRef.current = null;
+        touchPinchRef.current = null;
+        setIsDragging(false);
+        if (didMove) {
+          scheduleSuppressClear();
+        }
+      }
+    };
 
-      const rawRatio = Math.max(0.2, Math.min(5, dist / pinch.dist));
-      const clampedTarget = clampTransform(pinch.tx, pinch.ty, pinch.scale * rawRatio);
-      const effectiveRatio = pinch.scale > 0 ? clampedTarget.scale / pinch.scale : 1;
-
-      const nx = curMidX - (pinch.midX - pinch.tx) * effectiveRatio;
-      const ny = curMidY - (pinch.midY - pinch.ty) * effectiveRatio;
-      applyTransform(nx, ny, clampedTarget.scale);
-    } else if (pointersRef.current.size === 1 && dragStartRef.current) {
-      const drag = dragStartRef.current;
-      if (drag.pointerId !== e.pointerId) return;
+    // Desktop Mouse Pan Engine (window-scoped move/up — zero setPointerCapture bugs)
+    const handleMouseMove = (e: MouseEvent) => {
+      const drag = mouseDragRef.current;
+      if (!drag) return;
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) > 8) {
+      if (!drag.moved && Math.hypot(dx, dy) > 5) {
         drag.moved = true;
         suppressNextClickRef.current = true;
         setIsDragging(true);
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          // Safe ignore
-        }
       }
       if (drag.moved) {
         applyTransform(drag.tx + dx, drag.ty + dy, transformRef.current.scale);
       }
-    }
-  };
+    };
 
-  const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointersRef.current.has(e.pointerId)) return;
-    pointersRef.current.delete(e.pointerId);
-    try {
-      if (e.currentTarget.hasPointerCapture && e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
+    const handleMouseUp = () => {
+      const drag = mouseDragRef.current;
+      if (!drag) return;
+      const didMove = drag.moved;
+      mouseDragRef.current = null;
+      setIsDragging(false);
+      if (didMove) {
+        scheduleSuppressClear();
       }
-    } catch {
-      // Safe ignore
-    }
+    };
 
-    if (pointersRef.current.size === 1) {
-      // Seamless handoff from 2-finger pinch back to 1-finger pan with zero jump
-      const [remainingId, remainingPt] = Array.from(pointersRef.current.entries())[0];
-      const cur = transformRef.current;
-      pinchRef.current = null;
-      dragStartRef.current = {
-        pointerId: remainingId,
-        x: remainingPt.x,
-        y: remainingPt.y,
-        tx: cur.x,
-        ty: cur.y,
-        moved: true,
-      };
-      suppressNextClickRef.current = true;
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    el.addEventListener('touchstart', handleTouchStart, { passive: true });
+    el.addEventListener('touchmove', handleTouchMove, { passive: false });
+    el.addEventListener('touchend', handleTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+      el.removeEventListener('touchstart', handleTouchStart);
+      el.removeEventListener('touchmove', handleTouchMove);
+      el.removeEventListener('touchend', handleTouchEnd);
+      el.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [applyTransform, clampTransform, zoomBy]);
+
+  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    if (Date.now() - lastTouchTimeRef.current < 500) return;
+    if ((e.target as HTMLElement).closest('[data-map-overlay]')) {
       return;
     }
-
-    if (pointersRef.current.size === 0) {
-      pinchRef.current = null;
-      dragStartRef.current = null;
-      setIsDragging(false);
-      if (suppressNextClickRef.current) {
-        if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
-        suppressTimerRef.current = window.setTimeout(() => {
-          suppressNextClickRef.current = false;
-        }, 90);
-      }
-    }
+    const cur = transformRef.current;
+    mouseDragRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      tx: cur.x,
+      ty: cur.y,
+      moved: false,
+    };
   };
 
   const onClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -444,11 +524,7 @@ export const IsometricMap: React.FC<IsometricMapProps> = ({
   return (
     <div
       ref={containerRef}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
-      onLostPointerCapture={onPointerEnd}
+      onMouseDown={onMouseDown}
       onClickCapture={onClickCapture}
       className={`relative h-full w-full select-none overflow-hidden bg-[#1D241E] touch-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
@@ -456,10 +532,10 @@ export const IsometricMap: React.FC<IsometricMapProps> = ({
     >
       {/* Transformed Isometric World Canvas */}
       <div
+        ref={worldRef}
         style={{
           width: WORLD_W,
           height: WORLD_H,
-          transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
           transformOrigin: '0 0',
         }}
         className="relative"
