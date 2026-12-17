@@ -279,9 +279,9 @@ const CronicaWorkspace: React.FC = () => {
       />
 
       {/* TOP FLOATING TIMBER-GLASS HUD */}
-      <header className="safe-top safe-left safe-right pointer-events-none fixed inset-x-0 top-0 z-30 flex items-start justify-between gap-2 px-2.5 pt-2">
+      <header className="safe-top safe-left safe-right pointer-events-none fixed inset-x-0 top-0 z-30 flex items-start justify-between gap-1.5 px-2 pt-2 sm:gap-2 sm:px-2.5">
         {/* Left Group: City Emblem + Live Clock & Date (never overlapped by right side drawer!) */}
-        <div className="pointer-events-none flex items-center gap-2">
+        <div className="pointer-events-none flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -289,21 +289,21 @@ const CronicaWorkspace: React.FC = () => {
               setTavernaOpen(false);
               setSelectedBuilding('citadel');
             }}
-            className="hud-glass pointer-events-auto flex items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-[#F6ECE0] transition hover:bg-[#2F251D]"
+            className="hud-glass pointer-events-auto flex min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 text-left text-[#F6ECE0] transition hover:bg-[#2F251D] sm:gap-2.5 sm:px-3 sm:py-2"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#D8A754] to-[#8F6022] font-display text-sm font-bold text-[#1D150E] shadow-inner tabular-nums">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#D8A754] to-[#8F6022] font-display text-xs font-bold text-[#1D150E] shadow-inner tabular-nums sm:h-9 sm:w-9 sm:text-sm">
               {displayedCity.townHallLevel}
             </div>
             <div className="min-w-0">
-              <div className="truncate font-display text-xs font-bold tracking-wide text-[#FFF5E2] sm:text-sm">
+              <div className="truncate font-display text-[11px] font-bold tracking-wide text-[#FFF5E2] sm:text-sm">
                 {state.profile.cityName}
               </div>
-              <div className="flex items-center gap-2 text-[10px] text-[#D4C3AB]">
-                <span className="truncate">{displayedCity.townHallTitle}</span>
-                <span className="inline-flex items-center gap-0.5 font-semibold text-[#F4B662] tabular-nums">
+              <div className="flex items-center gap-1.5 text-[9.5px] text-[#D4C3AB] sm:gap-2 sm:text-[10px]">
+                <span className="hidden truncate sm:inline">{displayedCity.townHallTitle}</span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#F4B662] tabular-nums">
                   <Flame className="h-3 w-3" /> {displayedCity.currentStreak}z
                 </span>
-                <span className="hidden items-center gap-0.5 sm:inline-flex tabular-nums">
+                <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
                   <Users className="h-3 w-3" /> {displayedCity.population}
                 </span>
               </div>
@@ -323,26 +323,26 @@ const CronicaWorkspace: React.FC = () => {
           />
         </div>
 
-        {/* Right: Active Spendable Balance (4 Resources) + Settings */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
+        {/* Right: Active Spendable Balance (4 Resources) + Bell + Settings */}
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => {
               if (!timelapseOpen) setBuildMode((v) => !v);
             }}
-            className="hud-glass flex items-center gap-2 rounded-2xl px-2.5 py-2 text-[11px] font-bold text-[#F5EAD8] transition hover:bg-[#32271F] sm:gap-3 sm:px-3.5"
+            className="hud-glass flex items-center gap-1.5 rounded-2xl px-2 py-2 text-[10px] font-bold text-[#F5EAD8] transition hover:bg-[#32271F] sm:gap-3 sm:px-3.5 sm:text-[11px]"
             title="Sold disponibil (Produse − Cheltuite). Apasă pentru Mod Construcție!"
           >
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Trees className="h-3.5 w-3.5 text-[#7AC08A]" />
+            <span className="inline-flex items-center gap-0.5 tabular-nums sm:gap-1">
+              <Trees className="h-3 w-3 text-[#7AC08A] sm:h-3.5 sm:w-3.5" />
               {displayedCity.resources.wood}
             </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Mountain className="h-3.5 w-3.5 text-[#B6C5CE]" />
+            <span className="inline-flex items-center gap-0.5 tabular-nums sm:gap-1">
+              <Mountain className="h-3 w-3 text-[#B6C5CE] sm:h-3.5 sm:w-3.5" />
               {displayedCity.resources.stone}
             </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Coins className="h-3.5 w-3.5 text-[#F0C264]" />
+            <span className="inline-flex items-center gap-0.5 tabular-nums sm:gap-1">
+              <Coins className="h-3 w-3 text-[#F0C264] sm:h-3.5 sm:w-3.5" />
               {displayedCity.resources.gold}
             </span>
             <span className="hidden items-center gap-1 sm:inline-flex tabular-nums">
@@ -354,7 +354,7 @@ const CronicaWorkspace: React.FC = () => {
           <button
             type="button"
             onClick={() => setRemindersOpen(true)}
-            className="hud-glass relative flex h-10 w-10 items-center justify-center rounded-2xl text-[#F5EAD8] transition hover:bg-[#32271F]"
+            className="hud-glass relative flex h-9 w-9 items-center justify-center rounded-2xl text-[#F5EAD8] transition hover:bg-[#32271F] sm:h-10 sm:w-10"
             title="Clopotul Cetății — Remindere & Notificări zilnice"
             aria-label="Remindere și notificări zilnice"
           >
@@ -373,7 +373,7 @@ const CronicaWorkspace: React.FC = () => {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="hud-glass flex h-10 w-10 items-center justify-center rounded-2xl text-[#F5EAD8] transition hover:bg-[#32271F]"
+            className="hud-glass flex h-9 w-9 items-center justify-center rounded-2xl text-[#F5EAD8] transition hover:bg-[#32271F] sm:h-10 sm:w-10"
             aria-label="Setări și sincronizare"
           >
             <Settings className="h-4 w-4" />
