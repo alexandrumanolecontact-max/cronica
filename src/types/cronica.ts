@@ -150,6 +150,29 @@ export interface WorkoutProgramState {
   ezBarKg: number; // default 5.5 kg empty EZ-bar
 }
 
+export interface TennisKneeStabilityEntry {
+  date: string; // YYYY-MM-DD (Europe/Bucharest)
+  stable: boolean;
+  phase: 1 | 2 | 3 | 4;
+}
+
+export interface TennisKneeState {
+  currentPhase: 1 | 2 | 3 | 4;
+  completedDrillsCount: number;
+  recentStabilityLog: TennisKneeStabilityEntry[];
+  greenLightTests: {
+    lateral_step_down: boolean;
+    single_leg_wall_sit: boolean;
+    single_leg_hop_stick: boolean;
+    lateral_skater_stick: boolean;
+  };
+  onCourtStage: {
+    s19_20_mini: boolean;
+    s21_22_rally: boolean;
+    s23_24_match: boolean;
+  };
+}
+
 export interface WorkoutEntry {
   id: string;
   date: string;
@@ -539,6 +562,8 @@ export interface UserProfile {
   reminderSettings?: ReminderSettings;
   /** v10.0 Session Queue 2027 (#1..#260) + home equipment handle/bar weights */
   workoutProgramState?: WorkoutProgramState;
+  /** v10.2 4-Phase Patella Stabilization & Return-to-Tennis protocol state */
+  tennisKneeState?: TennisKneeState;
   updatedAt?: string;
 }
 

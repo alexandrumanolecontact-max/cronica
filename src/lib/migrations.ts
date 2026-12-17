@@ -35,8 +35,9 @@ import { dataUrlToBlob, putPhotoRecord } from './photoStore';
  *  • v7 — Quantified-Self Telemetry & RPG Analytics (richer daily_logs & body_measurements + append-only activity_events stream — 20 normalized tables)
  *  • v8 — Smart Continuity Reminders & Daily Notifications (profile.reminderSettings synced in cronica_profiles)
  *  • v9 — 260-Session Non-Calendar 2027 Workout Engine (profile.workoutProgramState + session metadata on workouts)
+ *  • v10 — 4-Phase Patella Stabilization & Return-to-Tennis Readiness Gate (profile.tennisKneeState)
  */
-export const CURRENT_SCHEMA_VERSION = 9;
+export const CURRENT_SCHEMA_VERSION = 10;
 
 export interface MigrationResult {
   state: CronicaState;
@@ -301,6 +302,40 @@ export function runSyncSchemaUpgrades(
       },
     };
     cur = 9;
+  }
+
+  // --- v9 → v10: 4-Phase Patella Stabilization & Return-to-Tennis Protocol ---
+  if (cur < 10) {
+    const tk = working.profile.tennisKneeState;
+    working = {
+      ...working,
+      profile: {
+        ...working.profile,
+        tennisKneeState: {
+          currentPhase:
+            tk?.currentPhase === 1 || tk?.currentPhase === 2 || tk?.currentPhase === 3 || tk?.currentPhase === 4
+              ? tk.currentPhase
+              : 1,
+          completedDrillsCount:
+            typeof tk?.completedDrillsCount === 'number' && tk.completedDrillsCount >= 0
+              ? Math.round(tk.completedDrillsCount)
+              : 0,
+          recentStabilityLog: Array.isArray(tk?.recentStabilityLog) ? tk.recentStabilityLog : [],
+          greenLightTests: {
+            lateral_step_down: Boolean(tk?.greenLightTests?.lateral_step_down),
+            single_leg_wall_sit: Boolean(tk?.greenLightTests?.single_leg_wall_sit),
+            single_leg_hop_stick: Boolean(tk?.greenLightTests?.single_leg_hop_stick),
+            lateral_skater_stick: Boolean(tk?.greenLightTests?.lateral_skater_stick),
+          },
+          onCourtStage: {
+            s19_20_mini: Boolean(tk?.onCourtStage?.s19_20_mini),
+            s21_22_rally: Boolean(tk?.onCourtStage?.s21_22_rally),
+            s23_24_match: Boolean(tk?.onCourtStage?.s23_24_match),
+          },
+        },
+      },
+    };
+    cur = 10;
   }
 
   // Always guarantee schemaVersion & version match CURRENT_SCHEMA_VERSION

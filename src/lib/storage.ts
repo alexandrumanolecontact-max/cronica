@@ -54,6 +54,22 @@ export function createInitialCronicaState(): CronicaState {
         dumbbellHandleKg: 1.5,
         ezBarKg: 5.5,
       },
+      tennisKneeState: {
+        currentPhase: 1,
+        completedDrillsCount: 0,
+        recentStabilityLog: [],
+        greenLightTests: {
+          lateral_step_down: false,
+          single_leg_wall_sit: false,
+          single_leg_hop_stick: false,
+          lateral_skater_stick: false,
+        },
+        onCourtStage: {
+          s19_20_mini: false,
+          s21_22_rally: false,
+          s23_24_match: false,
+        },
+      },
       updatedAt: nowIso,
     },
     dailyLogs: {},

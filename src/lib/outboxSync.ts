@@ -259,6 +259,37 @@ export function mergeUserProfiles(local: UserProfile, remote: UserProfile): User
         ezBarKg: remoteIsNewer ? rp.ezBarKg : lp.ezBarKg,
       };
     })(),
+    tennisKneeState: (() => {
+      const lt = local.tennisKneeState;
+      const rt = remote.tennisKneeState;
+      if (!lt && !rt) return undefined;
+      if (!lt) return rt;
+      if (!rt) return lt;
+      const newer = remoteIsNewer ? rt : lt;
+      const logMap = new Map<string, { date: string; stable: boolean; phase: 1 | 2 | 3 | 4 }>();
+      for (const item of [...(lt.recentStabilityLog || []), ...(rt.recentStabilityLog || [])]) {
+        logMap.set(`${item.date}:${item.phase}`, item);
+      }
+      const mergedLog = Array.from(logMap.values())
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(-15);
+      return {
+        currentPhase: newer.currentPhase,
+        completedDrillsCount: Math.max(lt.completedDrillsCount || 0, rt.completedDrillsCount || 0),
+        recentStabilityLog: mergedLog,
+        greenLightTests: {
+          lateral_step_down: Boolean(lt.greenLightTests?.lateral_step_down || rt.greenLightTests?.lateral_step_down),
+          single_leg_wall_sit: Boolean(lt.greenLightTests?.single_leg_wall_sit || rt.greenLightTests?.single_leg_wall_sit),
+          single_leg_hop_stick: Boolean(lt.greenLightTests?.single_leg_hop_stick || rt.greenLightTests?.single_leg_hop_stick),
+          lateral_skater_stick: Boolean(lt.greenLightTests?.lateral_skater_stick || rt.greenLightTests?.lateral_skater_stick),
+        },
+        onCourtStage: {
+          s19_20_mini: Boolean(lt.onCourtStage?.s19_20_mini || rt.onCourtStage?.s19_20_mini),
+          s21_22_rally: Boolean(lt.onCourtStage?.s21_22_rally || rt.onCourtStage?.s21_22_rally),
+          s23_24_match: Boolean(lt.onCourtStage?.s23_24_match || rt.onCourtStage?.s23_24_match),
+        },
+      };
+    })(),
     updatedAt: remoteIsNewer ? remote.updatedAt : local.updatedAt,
   };
 }
@@ -592,6 +623,7 @@ function toSqlRow(table: SyncTableName, userId: string, entity: unknown, updated
         target_wake_time: p.targetWakeTime || '06:30',
         reminder_settings: p.reminderSettings ?? null,
         workout_program_state: p.workoutProgramState ?? null,
+        tennis_knee_state: p.tennisKneeState ?? null,
         updated_at: updatedAt,
       };
     }
@@ -1004,6 +1036,7 @@ export function mergeRemoteDeltaIntoLocal(
       targetWakeTime: r.target_wake_time || '06:30',
       reminderSettings: r.reminder_settings || undefined,
       workoutProgramState: r.workout_program_state || undefined,
+      tennisKneeState: r.tennis_knee_state || undefined,
       updatedAt: r.updated_at,
     };
     profile = mergeUserProfiles(local.profile, remoteProfile);

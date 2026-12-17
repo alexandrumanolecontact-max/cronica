@@ -15,7 +15,7 @@
 -- 1. User Profile, Settings & Checklists (lightweight row — no nested arrays!)
 create table if not exists public.cronica_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  schema_version integer not null default 9,
+  schema_version integer not null default 10,
   display_name text not null default 'Cronicar',
   city_name text not null default 'Valea Cetății',
   location text not null default 'Iași, România',
@@ -36,18 +36,20 @@ create table if not exists public.cronica_profiles (
   target_wake_time text default '06:30',
   reminder_settings jsonb,
   workout_program_state jsonb,
+  tennis_knee_state jsonb,
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 
--- Safe column upgrades if user ran v4/v5/v6/v7/v8 schema previously
+-- Safe column upgrades if user ran v4..v9 schema previously
 alter table public.cronica_profiles
   add column if not exists chronicle_postscripts jsonb not null default '{}'::jsonb,
   add column if not exists fitness_plan jsonb,
   add column if not exists custom_meal_overrides jsonb not null default '{}'::jsonb,
   add column if not exists target_wake_time text default '06:30',
   add column if not exists reminder_settings jsonb,
-  add column if not exists workout_program_state jsonb;
+  add column if not exists workout_program_state jsonb,
+  add column if not exists tennis_knee_state jsonb;
 
 -- 2. Daily Logs (1 row per calendar day per user — field-level mergeable!)
 create table if not exists public.daily_logs (

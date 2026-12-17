@@ -22,6 +22,7 @@ import type {
   PhotoPackageItem,
   PortfolioShot,
   ReadingSession,
+  TennisKneeState,
   TimeCapsuleLetter,
   TravelLogEntry,
   UserProfile,
@@ -31,6 +32,7 @@ import type {
 import { computeCityState, getDayOfWeekRo, getIasiHour, getTodayISO } from '../engine/cityEngine';
 import { detectNewPersonalRecords } from '../engine/barracksAnalytics';
 import { resolveWorkoutProgramState, TOTAL_SESSIONS_2027 } from '../data/workoutPlan2027';
+import { applyTennisKneeDrillOutcome, resolveTennisKneeState } from '../data/tennisKneePlan';
 import { canAfford, DISTRICTS, getBuildableSpec, getConstructionLevelName, getUpgradeCost } from '../data/cityBuilderCatalog';
 import {
   createDefaultDailyLog,
@@ -94,11 +96,13 @@ interface CronicaContextValue {
   toggleMealCompleted: (mealId: string, date?: string) => void;
   updateDailyLog: (patch: Partial<DailyLog>, date?: string) => void;
 
-  // Workouts & 2027 260-Session Queue
+  // Workouts & 2027 260-Session Queue + Patella Return-to-Tennis Protocol
   addWorkout: (entry: Omit<WorkoutEntry, 'id' | 'createdAt'>) => void;
   deleteWorkout: (id: string) => void;
   updateWorkoutProgramState: (patch: Partial<WorkoutProgramState>) => void;
   toggleRestDay: (date?: string) => void;
+  logTennisKneeDrill: (stable: boolean, date?: string) => void;
+  updateTennisKneeState: (patch: Partial<TennisKneeState>) => void;
 
   // Library & Faculty
   addBook: (book: Omit<BookItem, 'id'>) => void;
@@ -885,6 +889,72 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     },
     [pushToast]
   );
+
+  const logTennisKneeDrill = useCallback(
+    (stable: boolean, date = getTodayISO()) => {
+      const nowIso = new Date().toISOString();
+      let toastText = stable
+        ? 'Protecție Rotulă salvată (100% stabil ✓)'
+        : 'Protecție Rotulă salvată (disconfort ușor — păstrăm faza)';
+      setState((prev) => {
+        const cur = resolveTennisKneeState(prev.profile.tennisKneeState);
+        const outcome = applyTennisKneeDrillOutcome(cur, date, stable);
+        if (outcome.advancedToPhase) {
+          toastText = `Faza ${outcome.advancedToPhase}/4 deblocată la Protecție Rotulă!`;
+        } else if (outcome.blockedByGate) {
+          toastText = 'Păstrăm faza curentă — necesare 3 sesiuni consecutive 100% stabile pt. impact.';
+        }
+        const ev = makeActivityEvent({
+          category: 'workout',
+          action: 'tennis_knee_drill',
+          label: `Protecție Rotulă Faza ${cur.currentPhase} (${stable ? '100% stabil' : 'disconfort ușor'})`,
+          date,
+          valueNum: 10,
+          unit: 'min',
+          xpDelta: 20,
+          meta: { phase: cur.currentPhase, stable },
+          nowIso,
+        });
+        return {
+          ...prev,
+          profile: {
+            ...prev.profile,
+            tennisKneeState: outcome.next,
+            updatedAt: nowIso,
+          },
+          activityEvents: prependEvent(prev.activityEvents, ev),
+          lastUpdatedAt: nowIso,
+        };
+      });
+      pushToast(toastText, 'barracks', stable ? 'stone' : 'wood');
+    },
+    [pushToast]
+  );
+
+  const updateTennisKneeState = useCallback((patch: Partial<TennisKneeState>) => {
+    const nowIso = new Date().toISOString();
+    setState((prev) => {
+      const cur = resolveTennisKneeState(prev.profile.tennisKneeState);
+      return {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          tennisKneeState: resolveTennisKneeState({
+            ...cur,
+            ...patch,
+            greenLightTests: patch.greenLightTests
+              ? { ...cur.greenLightTests, ...patch.greenLightTests }
+              : cur.greenLightTests,
+            onCourtStage: patch.onCourtStage
+              ? { ...cur.onCourtStage, ...patch.onCourtStage }
+              : cur.onCourtStage,
+          }),
+          updatedAt: nowIso,
+        },
+        lastUpdatedAt: nowIso,
+      };
+    });
+  }, []);
 
   const deleteWorkout = useCallback((id: string) => {
     setState((prev) => ({
@@ -1850,6 +1920,8 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     deleteWorkout,
     updateWorkoutProgramState,
     toggleRestDay,
+    logTennisKneeDrill,
+    updateTennisKneeState,
     addBook,
     updateBook,
     deleteBook,

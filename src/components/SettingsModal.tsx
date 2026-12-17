@@ -442,8 +442,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) =
                 <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[11px]">
                   <li>Creează un proiect gratuit pe <strong>supabase.com</strong>.</li>
                   <li>
-                    Rulează fișierul <code>supabase/schema.sql</code> (v9 — 20 tabele + 260 sesiuni + bucket{' '}
-                    <code>cronica-photos</code>) în SQL Editor.
+                    Rulează fișierul <code>supabase/schema.sql</code> (v10 — 20 tabele + 260 sesiuni + rotulă tenis +
+                    bucket <code>cronica-photos</code>) în SQL Editor.
                   </li>
                   <li>
                     Adaugă <code>VITE_SUPABASE_URL</code> și <code>VITE_SUPABASE_ANON_KEY</code> în Render Environment

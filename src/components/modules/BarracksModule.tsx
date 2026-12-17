@@ -36,12 +36,14 @@ import {
   type ProtocolStep,
 } from '../../data/workoutPlan2027';
 import { computePostureStats } from '../../data/posturePlan2027';
+import { getTennisKneePhaseConfig, resolveTennisKneeState } from '../../data/tennisKneePlan';
 import { computeBarracksAnalytics } from '../../engine/barracksAnalytics';
 import { addDaysISO, daysBetweenISO } from '../../engine/cityEngine';
 import { calculatePlateLoading } from '../../engine/plateCalculator';
 import { playGentleChime } from '../../lib/chime';
 import type { LoggedExercise } from '../../types/cronica';
 import { LiveBackRoutineCoach } from '../barracks/LiveBackRoutineCoach';
+import { TennisKneeView } from '../barracks/TennisKneeView';
 import { YearMap2027View } from '../barracks/YearMap2027View';
 
 const LIVE_WORKOUT_KEY = 'cronica_live_workout_started_at';
@@ -57,9 +59,15 @@ export const BarracksModule: React.FC = () => {
     toggleHabit,
     toggleRestDay,
     updateWorkoutProgramState,
+    logTennisKneeDrill,
   } = useCronica();
 
-  const [tab, setTab] = useState<'session' | 'yearmap' | 'back' | 'skills' | 'history'>('session');
+  const [tab, setTab] = useState<'session' | 'yearmap' | 'back' | 'tennis' | 'skills'>('session');
+  const [prSubTab, setPrSubTab] = useState<'pr' | 'history'>('pr');
+  const [kneeMiniOpen, setKneeMiniOpen] = useState(false);
+  const [kneeMiniChecked, setKneeMiniChecked] = useState<Record<string, boolean>>({});
+  const [kneeMiniStable, setKneeMiniStable] = useState(true);
+  const [kneeMiniSavedToday, setKneeMiniSavedToday] = useState(false);
 
   const programState = useMemo(
     () => resolveWorkoutProgramState(state.profile.workoutProgramState),
@@ -97,6 +105,14 @@ export const BarracksModule: React.FC = () => {
   const currentProgramPhase = useMemo(
     () => getPhaseForSession(programState.currentSessionNumber).phase,
     [programState.currentSessionNumber]
+  );
+  const tennisKneeState = useMemo(
+    () => resolveTennisKneeState(state.profile.tennisKneeState),
+    [state.profile.tennisKneeState]
+  );
+  const tennisKneePhaseCfg = useMemo(
+    () => getTennisKneePhaseConfig(tennisKneeState.currentPhase),
+    [tennisKneeState.currentPhase]
   );
 
   const analytics = useMemo(() => computeBarracksAnalytics(state), [state]);
@@ -322,7 +338,8 @@ export const BarracksModule: React.FC = () => {
     stopLiveWorkout();
     playGentleChime('complete');
     setNotes('');
-    setTab('history');
+    setPrSubTab('history');
+    setTab('skills');
   };
 
   // Current cycle's 5 session numbers (A..E) so user can freely switch day order inside the cycle
@@ -353,8 +370,8 @@ export const BarracksModule: React.FC = () => {
           { id: 'session', label: `S#${programState.currentSessionNumber}` },
           { id: 'yearmap', label: '260' },
           { id: 'back', label: 'Spate' },
+          { id: 'tennis', label: 'Tenis' },
           { id: 'skills', label: 'PR' },
-          { id: 'history', label: 'Istoric' },
         ].map((t) => (
           <button
             key={t.id}
@@ -408,10 +425,40 @@ export const BarracksModule: React.FC = () => {
         />
       )}
 
-      {/* TAB 4 — SKILL TREE, TENIS & PR-URI */}
+      {/* TAB 4 — PROTECȚIE ROTULĂ & REVENIRE LA TENIS (4 FAZE + 5 TESTE LUMINĂ VERDE) */}
+      {tab === 'tennis' && <TennisKneeView />}
+
+      {/* TAB 5 — SKILL TREE, PR-URI & ISTORIC */}
       {tab === 'skills' && (
         <div className="space-y-3">
-          {/* Return to Tennis & Physical Summary */}
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPrSubTab('pr')}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                prSubTab === 'pr'
+                  ? 'bg-[#355E43] text-white'
+                  : 'border border-[#D8CAB0] bg-[#FAF6EC] text-[#5C4E42]'
+              }`}
+            >
+              Skill & PR
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrSubTab('history')}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                prSubTab === 'history'
+                  ? 'bg-[#355E43] text-white'
+                  : 'border border-[#D8CAB0] bg-[#FAF6EC] text-[#5C4E42]'
+              }`}
+            >
+              Istoric ({state.workouts.length})
+            </button>
+          </div>
+
+          {prSubTab === 'pr' && (
+            <>
+              {/* Return to Tennis & Physical Summary */}
           <div className="rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-bold text-[#2C241E]">
@@ -586,6 +633,115 @@ export const BarracksModule: React.FC = () => {
                   </span>
                 </button>
               ))}
+            </div>
+          )}
+            </>
+          )}
+
+          {prSubTab === 'history' && (
+            <div className="space-y-3">
+              {/* Quick Queue Jump & Rest Days Count */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-[11px] tabular-nums">
+                <span>
+                  <strong className="text-[#2C241E]">{state.workouts.length}</strong> sesiuni ·{' '}
+                  <strong className="text-[#355E43]">{programState.restDaysLogged.length}</strong> zile pauză
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextNum = Math.min(TOTAL_SESSIONS_2027, programState.currentSessionNumber + 1);
+                    updateWorkoutProgramState({ currentSessionNumber: nextNum });
+                  }}
+                  className="rounded-lg bg-[#FAF6EC] px-2 py-1 text-[10px] font-bold text-[#5C4E42] hover:bg-[#E2D4BA]"
+                  title="Sari la următoarea sesiune din coadă"
+                >
+                  Sari la #{Math.min(TOTAL_SESSIONS_2027, programState.currentSessionNumber + 1)} →
+                </button>
+              </div>
+
+              {volumeChartData.length >= 2 && (
+                <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#2C241E]">
+                    <TrendingUp className="h-3.5 w-3.5 text-[#A6543A]" /> Evoluție Volum Ridicat (kg)
+                  </div>
+                  <div className="h-36 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={volumeChartData}>
+                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#6B5B4D' }} />
+                        <YAxis tick={{ fontSize: 10, fill: '#6B5B4D' }} width={36} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#FAF6EC',
+                            border: '1px solid #C6B698',
+                            borderRadius: 12,
+                            fontSize: 11,
+                          }}
+                        />
+                        <Area type="monotone" dataKey="vol" name="Volum (kg)" stroke="#A6543A" fill="#A6543A" fillOpacity={0.2} strokeWidth={2} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+
+              {state.workouts.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#C6B698] bg-[#FAF6EC] p-5 text-center text-xs text-[#6B5B4D]">
+                  <Activity className="mx-auto mb-1.5 h-6 w-6 text-[#A6543A]/60" />
+                  Nicio sesiune salvată încă. Începe cu <strong>Sesiunea #1 / 260</strong> din primul tab!
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {state.workouts.map((w) => (
+                    <div
+                      key={w.id}
+                      className="flex items-start justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] p-3 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {w.sessionNumber && (
+                            <span className="rounded bg-[#2C241E] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#F5D692] tabular-nums">
+                              #{w.sessionNumber}
+                            </span>
+                          )}
+                          <strong className="text-[#2C241E]">{w.title}</strong>
+                          {w.isDeload && (
+                            <span className="rounded bg-[#ECE5F4] px-1.5 py-0.5 text-[9px] font-bold text-[#52436B]">
+                              Deload
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#6B5B4D] tabular-nums">
+                          {w.date} · {w.durationMin}m
+                          {w.totalVolumeKg > 0 ? ` · ${w.totalVolumeKg.toLocaleString('ro-RO')} kg` : ''}
+                          {w.treadmillKm ? ` · D6000 ${w.treadmillKm} km` : ''}
+                          {w.treadmillIncline ? ` (Nivel ${w.treadmillIncline})` : ''}
+                        </div>
+                        {w.prBrokenNames && w.prBrokenNames.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {w.prBrokenNames.map((pr, idx) => (
+                              <span
+                                key={idx}
+                                className="inline-flex items-center gap-0.5 rounded-full bg-[#F7E6C2] px-2 py-0.5 text-[9.5px] font-extrabold text-[#7D5118]"
+                              >
+                                <Sparkles className="h-2.5 w-2.5" /> PR: {pr}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {w.notes && <p className="mt-1 italic text-[#5C4E42]">„{w.notes}”</p>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => deleteWorkout(w.id)}
+                        className="rounded-lg p-1.5 text-[#8A7A68] hover:bg-[#F5DFDC] hover:text-[#8E3529]"
+                        aria-label="Șterge sesiunea"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -792,6 +948,103 @@ export const BarracksModule: React.FC = () => {
                   Stop
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* MINI-BLOC INTEGRAT PROTECȚIE ROTULĂ (10–12 MIN) ÎN ZILELE B, C ȘI E */}
+          {(sessionPlan.sessionType === 'B' ||
+            sessionPlan.sessionType === 'C' ||
+            sessionPlan.sessionType === 'E') && (
+            <div className="rounded-2xl border border-[#355E43]/40 bg-[#EAF2EB] p-3">
+              <button
+                type="button"
+                onClick={() => setKneeMiniOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 text-left text-xs font-bold text-[#1E472D]"
+              >
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-[#355E43]" />
+                  🛡️ Protecție Rotulă — Faza {tennisKneeState.currentPhase} (10–12m)
+                </span>
+                <span className="flex shrink-0 items-center gap-1 text-[10.5px] tabular-nums">
+                  {kneeMiniSavedToday ? 'Salvat ✓' : `${tennisKneeState.completedDrillsCount} ses.`}
+                  {kneeMiniOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                </span>
+              </button>
+
+              {kneeMiniOpen && (
+                <div className="mt-2.5 space-y-1.5 border-t border-[#355E43]/20 pt-2.5">
+                  {tennisKneePhaseCfg.drills.map((d) => {
+                    const checked = Boolean(kneeMiniChecked[d.id]);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setKneeMiniChecked((prev) => ({ ...prev, [d.id]: !prev[d.id] }))}
+                        className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[11px] transition ${
+                          checked ? 'border-[#355E43]/40 bg-[#D7E9DA]' : 'border-[#C6DAC9] bg-white'
+                        }`}
+                      >
+                        <div
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                            checked ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#9EB8A3]'
+                          }`}
+                        >
+                          {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                        </div>
+                        <span className={`min-w-0 flex-1 font-bold ${checked ? 'text-[#224A30] line-through' : 'text-[#2C241E]'}`}>
+                          {d.order}. {d.name}
+                        </span>
+                        <span className="shrink-0 text-[10px] font-semibold text-[#4E6354] tabular-nums">
+                          {d.prescription}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  <div className="flex items-center gap-1.5 pt-1 text-[10.5px]">
+                    <button
+                      type="button"
+                      onClick={() => setKneeMiniStable(true)}
+                      className={`flex-1 rounded-lg py-1.5 font-bold ${
+                        kneeMiniStable ? 'bg-[#355E43] text-white' : 'bg-white text-[#4E4136]'
+                      }`}
+                    >
+                      100% stabil ✓
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKneeMiniStable(false)}
+                      className={`flex-1 rounded-lg py-1.5 font-bold ${
+                        !kneeMiniStable ? 'bg-[#B65F36] text-white' : 'bg-white text-[#4E4136]'
+                      }`}
+                    >
+                      Ușor disconfort
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setTab('tennis')}
+                      className="text-[10.5px] font-bold text-[#2E583D] underline decoration-dotted"
+                    >
+                      Deschide Tab Tenis →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logTennisKneeDrill(kneeMiniStable, todayISO);
+                        setKneeMiniSavedToday(true);
+                        setKneeMiniChecked({});
+                        playGentleChime('step');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3 py-1.5 text-[11px] font-extrabold text-[#F5D692]"
+                    >
+                      <Check className="h-3.5 w-3.5 stroke-[3]" /> Salvează Bloc Rotulă
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1288,114 +1541,6 @@ export const BarracksModule: React.FC = () => {
                 <Check className="h-4 w-4 stroke-[3]" />
                 Finalizează & Salvează Sesiunea #{sessionPlan.sessionNumber}
               </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 5 — ISTORIC SESIUNI & ZILE DE PAUZĂ */}
-      {tab === 'history' && (
-        <div className="space-y-3">
-          {/* Quick Queue Jump & Rest Days Count */}
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-[11px] tabular-nums">
-            <span>
-              <strong className="text-[#2C241E]">{state.workouts.length}</strong> sesiuni ·{' '}
-              <strong className="text-[#355E43]">{programState.restDaysLogged.length}</strong> zile pauză
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const nextNum = Math.min(TOTAL_SESSIONS_2027, programState.currentSessionNumber + 1);
-                updateWorkoutProgramState({ currentSessionNumber: nextNum });
-              }}
-              className="rounded-lg bg-[#FAF6EC] px-2 py-1 text-[10px] font-bold text-[#5C4E42] hover:bg-[#E2D4BA]"
-              title="Sari la următoarea sesiune din coadă"
-            >
-              Sari la #{Math.min(TOTAL_SESSIONS_2027, programState.currentSessionNumber + 1)} →
-            </button>
-          </div>
-
-          {volumeChartData.length >= 2 && (
-            <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#2C241E]">
-                <TrendingUp className="h-3.5 w-3.5 text-[#A6543A]" /> Evoluție Volum Ridicat (kg)
-              </div>
-              <div className="h-36 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={volumeChartData}>
-                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#6B5B4D' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#6B5B4D' }} width={36} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#FAF6EC',
-                        border: '1px solid #C6B698',
-                        borderRadius: 12,
-                        fontSize: 11,
-                      }}
-                    />
-                    <Area type="monotone" dataKey="vol" name="Volum (kg)" stroke="#A6543A" fill="#A6543A" fillOpacity={0.2} strokeWidth={2} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
-
-          {state.workouts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#C6B698] bg-[#FAF6EC] p-5 text-center text-xs text-[#6B5B4D]">
-              <Activity className="mx-auto mb-1.5 h-6 w-6 text-[#A6543A]/60" />
-              Nicio sesiune salvată încă. Începe cu <strong>Sesiunea #1 / 260</strong> din primul tab!
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {state.workouts.map((w) => (
-                <div
-                  key={w.id}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] p-3 text-xs"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {w.sessionNumber && (
-                        <span className="rounded bg-[#2C241E] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#F5D692] tabular-nums">
-                          #{w.sessionNumber}
-                        </span>
-                      )}
-                      <strong className="text-[#2C241E]">{w.title}</strong>
-                      {w.isDeload && (
-                        <span className="rounded bg-[#ECE5F4] px-1.5 py-0.5 text-[9px] font-bold text-[#52436B]">
-                          Deload
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-[#6B5B4D] tabular-nums">
-                      {w.date} · {w.durationMin}m
-                      {w.totalVolumeKg > 0 ? ` · ${w.totalVolumeKg.toLocaleString('ro-RO')} kg` : ''}
-                      {w.treadmillKm ? ` · D6000 ${w.treadmillKm} km` : ''}
-                      {w.treadmillIncline ? ` (Nivel ${w.treadmillIncline})` : ''}
-                    </div>
-                    {w.prBrokenNames && w.prBrokenNames.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {w.prBrokenNames.map((pr, idx) => (
-                          <span
-                            key={idx}
-                            className="inline-flex items-center gap-0.5 rounded-full bg-[#F7E6C2] px-2 py-0.5 text-[9.5px] font-extrabold text-[#7D5118]"
-                          >
-                            <Sparkles className="h-2.5 w-2.5" /> PR: {pr}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {w.notes && <p className="mt-1 italic text-[#5C4E42]">„{w.notes}”</p>}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteWorkout(w.id)}
-                    className="rounded-lg p-1.5 text-[#8A7A68] hover:bg-[#F5DFDC] hover:text-[#8E3529]"
-                    aria-label="Șterge sesiunea"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
             </div>
           )}
         </div>
