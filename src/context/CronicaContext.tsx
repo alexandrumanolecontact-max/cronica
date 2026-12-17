@@ -662,8 +662,8 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const nextWater =
           habitId === 'water_morning' && nextVal && existing.waterMl < 500
             ? 500
-            : habitId === 'water_full' && nextVal && existing.waterMl < 2500
-              ? 2500
+            : habitId === 'water_full' && nextVal && existing.waterMl < 2000
+              ? 2000
               : existing.waterMl;
 
         let nextEvents = prev.activityEvents || [];
@@ -674,7 +674,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
             airplane_morning: { label: '+12 Lemn · Dimineață limpede', b: 'clocktower', t: 'wood', xp: 20 },
             menu_respected: { label: '+15 Lemn · Meniu LDL curat', b: 'apothecary', t: 'wood', xp: 17 },
             no_junk: { label: '+15 Lemn · Zero junk food', b: 'apothecary', t: 'wood', xp: 17 },
-            water_full: { label: '+12 Lemn · 2.5L+ hidratare', b: 'apothecary', t: 'wood', xp: 12 },
+            water_full: { label: '+12 Lemn · 2 L+ lichide (țintă atinsă!)', b: 'apothecary', t: 'wood', xp: 12 },
             workout_cardio: { label: '+22 Piatră · Antrenament bifat', b: 'barracks', t: 'stone', xp: 22 },
             deep_work: { label: '+25 Aur · Deep Work complet', b: 'guild', t: 'gold', xp: 25 },
             phone_away_evening: { label: '+14 Lemn · Detox seară', b: 'clocktower', t: 'wood', xp: 20 },
@@ -737,8 +737,8 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const nextHabits = { ...existing.habits };
         if (nextMl >= 500) nextHabits.water_morning = true;
         else if (deltaMl < 0 && existing.waterMl >= 500) nextHabits.water_morning = false;
-        if (nextMl >= 2500) nextHabits.water_full = true;
-        else if (deltaMl < 0 && existing.waterMl >= 2500) nextHabits.water_full = false;
+        if (nextMl >= 2000) nextHabits.water_full = true;
+        else if (deltaMl < 0 && existing.waterMl >= 2000) nextHabits.water_full = false;
         let nextEvents = prev.activityEvents || [];
         if (deltaMl > 0) {
           pushToast(`+${deltaMl} ml apă (${(nextMl / 1000).toFixed(2)} L)`, 'apothecary', 'wood');
@@ -785,7 +785,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const nextHabits = { ...existing.habits };
         if (clamped >= 500) nextHabits.water_morning = true;
         else nextHabits.water_morning = false;
-        if (clamped >= 2500) nextHabits.water_full = true;
+        if (clamped >= 2000) nextHabits.water_full = true;
         else nextHabits.water_full = false;
         let nextEvents = prev.activityEvents || [];
         if (delta > 0) {

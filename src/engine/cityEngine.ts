@@ -509,7 +509,7 @@ export function computeCityState(
       progressPercent: apoCalc.progressPercent,
       constructionStage: apoCalc.stage,
       stageLabel: STAGE_LABELS[apoCalc.stage],
-      nextMilestoneHint: `~${cleanDaysNeeded} zile cu meniu curat & 2.5L apă până la Nivel ${Math.min(10, apoCalc.level + 1)}`,
+      nextMilestoneHint: `~${cleanDaysNeeded} zile cu meniu curat & 2 L lichide până la Nivel ${Math.min(10, apoCalc.level + 1)}`,
       realStatSummary: `${Math.floor(cleanDietDays)} zile curate · ${(totalWaterMl / 1000).toFixed(1)} L apă`,
     },
     clocktower: {

@@ -679,11 +679,16 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
               )}
             </div>
 
-            {/* Instant Water Logger right inside Calendar */}
+            {/* Instant Water Logger right inside Calendar (2.0 L ideal target + bonus) */}
             <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-[#C6D5DB] bg-[#EFF6F8] px-2.5 py-1.5">
               <div className="flex items-center gap-1 text-[11px] font-bold text-[#1F3A47] tabular-nums">
                 <Droplets className="h-3.5 w-3.5 text-[#3A6F8F]" />
-                <span>Apă: {((capsule.log?.waterMl || 0) / 1000).toFixed(2)} L</span>
+                <span>Apă: {((capsule.log?.waterMl || 0) / 1000).toFixed(2)} / 2.0 L</span>
+                {(capsule.log?.waterMl || 0) > 2000 && (
+                  <span className="rounded-full bg-[#355E43]/15 px-1.5 py-0.5 text-[9px] font-extrabold text-[#2B583A]">
+                    +{(((capsule.log?.waterMl || 0) - 2000) / 1000).toFixed(2)} L bonus
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -700,13 +705,15 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
                 >
                   +500
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setWaterMl((capsule.log?.waterMl || 0) < 2000 ? 2000 : 2750, selectedDate)}
-                  className="rounded-lg border border-[#3A6F8F]/50 bg-white px-2 py-1 text-[10px] font-extrabold text-[#1E4F69] transition hover:bg-[#DCEEF5] active:scale-95"
-                >
-                  {(capsule.log?.waterMl || 0) < 2000 ? 'Set 2 L' : 'Set 2.75 L'}
-                </button>
+                {(capsule.log?.waterMl || 0) < 2000 && (
+                  <button
+                    type="button"
+                    onClick={() => setWaterMl(2000, selectedDate)}
+                    className="rounded-lg border border-[#3A6F8F]/50 bg-white px-2 py-1 text-[10px] font-extrabold text-[#1E4F69] transition hover:bg-[#DCEEF5] active:scale-95"
+                  >
+                    Set 2 L
+                  </button>
+                )}
                 {(capsule.log?.waterMl || 0) > 0 && (
                   <button
                     type="button"

@@ -210,9 +210,9 @@ export function computeInsights(state: CronicaState): InsightsReport {
     });
   }
 
-  // 5. Hydration >= 2.5L -> Habit Completion Rate
-  const hydHigh = days.filter((d) => d.log.waterMl >= 2500);
-  const hydLow = days.filter((d) => d.log.waterMl < 2000);
+  // 5. Hydration >= 2.0L -> Habit Completion Rate
+  const hydHigh = days.filter((d) => d.log.waterMl >= 2000);
+  const hydLow = days.filter((d) => d.log.waterMl < 1500);
   if (hydHigh.length >= 2 && hydLow.length >= 2) {
     const a = Math.round(avg(hydHigh.map((d) => d.habitsPct)));
     const b = Math.round(avg(hydLow.map((d) => d.habitsPct)));
@@ -220,10 +220,10 @@ export function computeInsights(state: CronicaState): InsightsReport {
       id: 'water_vs_consistency',
       category: 'hidratare',
       title: 'Hidratarea este „piesa de domino” a zilei',
-      headline: `Când atingi ≥ 2.5 L de apă, respecți ${a}% din obiceiurile zilei, față de doar ${b}% în zilele sub 2 L.`,
-      metricALabel: 'Apă ≥ 2.5 L',
+      headline: `Când atingi ≥ 2.0 L de lichide, respecți ${a}% din obiceiurile zilei, față de doar ${b}% în zilele sub 1.5 L.`,
+      metricALabel: 'Lichide ≥ 2.0 L',
       metricAValue: `${a}% obiceiuri`,
-      metricBLabel: 'Apă < 2.0 L',
+      metricBLabel: 'Lichide < 1.5 L',
       metricBValue: `${b}% obiceiuri`,
       deltaBadge: `+${a - b}%`,
       sampleSize: hydHigh.length + hydLow.length,
@@ -320,7 +320,7 @@ export function build60DayInsightsDemoState(baseState: CronicaState): CronicaSta
         airplane_morning: morningDone,
         menu_respected: !isSunday,
         no_junk: true,
-        water_full: waterMl >= 2500,
+        water_full: waterMl >= 2000,
         workout_cardio: didWorkout,
         deep_work: dwMin >= 45,
         phone_away_evening: detoxDone,

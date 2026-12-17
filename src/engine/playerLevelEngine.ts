@@ -20,7 +20,7 @@ export const HABIT_XP_TABLE: Record<HabitId, number> = {
   evening_skincare: 12,    // Easy evening care
   airplane_morning: 15,    // Discipline: no phone until 07:30
   phone_away_evening: 15,  // Discipline: phone away at 21:30
-  water_full: 15,          // Consistency: 2.5–3 L water target
+  water_full: 15,          // Consistency: 2.0 L ideal hydration target (+ bonus above)
   reading_15min: 20,       // Medium: 15 min physical book
   back_routine: 25,        // Medium: 10–14 min posture & spine
   menu_respected: 25,      // Medium-hard: anti-LDL + protein plan
@@ -121,7 +121,7 @@ export interface PlayerLevelStatus {
 }
 
 export const XP_REFERENCE_GUIDE: { task: string; xpLabel: string; difficulty: 'Ușor' | 'Mediu' | 'Greu' }[] = [
-  { task: 'Fiecare 0.5 L apă băută (max 3 L/zi)', xpLabel: '+6 XP', difficulty: 'Ușor' },
+  { task: 'Fiecare 0.5 L lichide (țintă 2 L, bonus până la 3 L)', xpLabel: '+6 XP', difficulty: 'Ușor' },
   { task: 'Masă curată din plan / aliment Greger', xpLabel: '+5 / +3 XP', difficulty: 'Ușor' },
   { task: '500 ml apă dimineața / Îngrijire seară', xpLabel: '+10 / +12 XP', difficulty: 'Ușor' },
   { task: 'Fără telefon dimineața sau seara', xpLabel: '+15 XP', difficulty: 'Ușor' },

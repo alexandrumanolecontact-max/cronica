@@ -132,27 +132,29 @@ export function buildVillagerSpeech(
 ): VillagerSpeech {
   switch (villager.id) {
     case 'apothecary-radu': {
-      const remainingMl = Math.max(0, 2500 - (todayLog.waterMl || 0));
+      const drankMl = todayLog.waterMl || 0;
+      const remainingMl = Math.max(0, 2000 - drankMl);
       if (remainingMl > 0) {
         const remL = (remainingMl / 1000).toFixed(remainingMl % 1000 === 0 ? 0 : 1);
         return {
           villager,
-          quote: `Fântâna așteaptă — mai ai ${remL} L de apă până la ținta ta de 2.5 L azi.`,
+          quote: `Fântâna așteaptă — mai ai ${remL} L de lichide până la ținta ta ideală de 2 L azi.`,
           actionLabel: 'Deschide Fântâna',
           actionTarget: 'apothecary',
         };
       }
+      const bonusNote = drankMl > 2000 ? ` (+${((drankMl - 2000) / 1000).toFixed(2)} L bonus!)` : '';
       if (todayLog.habits.menu_respected && todayLog.habits.no_junk) {
         return {
           villager,
-          quote: `Grădina înflorește! 2.5 L băuți și zero junk food azi — colesterolul LDL scade zi după zi.`,
+          quote: `Grădina înflorește! Ținta de 2 L atinsă${bonusNote} și zero junk food azi — colesterolul LDL scade zi după zi.`,
           actionLabel: 'Vezi Meniul',
           actionTarget: 'apothecary',
         };
       }
       return {
         villager,
-        quote: `Hidratarea e bifată (2.5 L)! Nu uita de fibrele solubile (ovăz, in măcinat, legume gătite).`,
+        quote: `Hidratarea e bifată (2 L${bonusNote})! Nu uita de fibrele solubile (ovăz, in măcinat, legume gătite).`,
         actionLabel: 'Vezi Protocolul Greger',
         actionTarget: 'apothecary',
       };

@@ -106,10 +106,10 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
         microTask: '5 minute: pornește încălzirea pe bandă (Nivel 2–4) și 10 Cat-Cow.',
       };
     }
-    if (todayLog.waterMl < 2500 && h < 20) {
+    if (todayLog.waterMl < 2000 && h < 20) {
       return {
-        title: `Mai ai ${((2500 - todayLog.waterMl) / 1000).toFixed(1)} L de apă până la 20:00`,
-        detail: 'Hidratarea constantă protejează tranzitul intestinal și te ajută la fibrele solubile.',
+        title: `Mai ai ${((2000 - todayLog.waterMl) / 1000).toFixed(1)} L până la 2 L de lichide`,
+        detail: 'Hidratarea de 2 L/zi protejează tranzitul intestinal și te ajută la fibrele solubile (+ bonus ce bei peste).',
         ctaLabel: 'Deschide Fântâna',
         target: 'apothecary' as BuildingId,
         microTask: '5 minute: bea un pahar mare de 500 ml chiar acum și bifează masa următoare.',
@@ -310,7 +310,12 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFC1A4] bg-[#F7F2E7] px-2.5 py-1.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#2C241E] tabular-nums">
                 <Droplets className="h-4 w-4 text-[#3A6F8F]" />
-                <span>{(log.waterMl / 1000).toFixed(2)} / 2.75 L</span>
+                <span>{(log.waterMl / 1000).toFixed(2)} / 2.0 L</span>
+                {log.waterMl > 2000 && (
+                  <span className="rounded-full bg-[#355E43]/15 px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#2B583A]">
+                    +{((log.waterMl - 2000) / 1000).toFixed(2)} L bonus
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1">
                 <button

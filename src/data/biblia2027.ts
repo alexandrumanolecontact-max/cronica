@@ -71,9 +71,9 @@ export const DAILY_HABITS: HabitDefinition[] = [
   {
     id: 'water_full',
     order: 6,
-    title: 'Hidratare completă 2.5–3 litri apă',
-    shortTitle: 'Apă 2.5–3 litri',
-    planB: 'Minim 2 litri băuți până la 20:00',
+    title: 'Hidratare ideală: 2 litri lichide (+ bonus)',
+    shortTitle: 'Lichide 2 litri',
+    planB: 'Minim 1.5–2 litri băuți până la 20:00',
     building: 'apothecary',
     resource: 'wood',
     rewardAmount: 12,
@@ -196,7 +196,7 @@ export const MODULAR_DAY_ARCHITECTURE: DaySegment[] = [
     name: 'Masa 3 (Cină)',
     timeRange: '19:00 – 19:30',
     type: 'meal',
-    details: 'Cină gătită ușor (pește/pui + piure/supă cremă/legume moi), cu 2.5–3 ore înainte de somn. 2.5–3L apă băuți până la 20:00.',
+    details: 'Cină gătită ușor (pește/pui + piure/supă cremă/legume moi), cu 2.5–3 ore înainte de somn. 2 L lichide băuți până la 20:00 (+ bonus dacă bei peste).',
   },
   {
     id: 'evening_anchor',
@@ -510,7 +510,7 @@ export const DIGESTIVE_SAFETY_RULES = {
   ],
   safeHabits: [
     'Mestecă foarte bine fiecare înghițitură',
-    'Bea obligatoriu 2.5–3 L apă/zi (fibrele fără apă încetinesc tranzitul)',
+    'Bea minim 2 L lichide/zi (+ bonus peste 2 L — fibrele fără apă încetinesc tranzitul)',
     'Gătește legumele moale (abur, cuptor, supe cremă) în primele 30 de zile',
   ],
 };

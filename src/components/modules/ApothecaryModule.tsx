@@ -62,10 +62,15 @@ export const ApothecaryModule: React.FC = () => {
 
   const mealOverrides = state.profile.customMealOverrides || {};
 
-  // Smart Hydration Pacer (concise 1-line hint)
+  // Smart Hydration Pacer (concise 1-line hint; 2.0 L ideal target + bonus above!)
   const hydrationPaceHint = useMemo(() => {
-    const remainingMl = Math.max(0, 2750 - activeLog.waterMl);
-    if (remainingMl === 0) return 'Țintă atinsă ✓';
+    const remainingMl = Math.max(0, 2000 - activeLog.waterMl);
+    if (remainingMl === 0) {
+      const bonusMl = activeLog.waterMl - 2000;
+      return bonusMl > 0
+        ? `Țintă atinsă · +${(bonusMl / 1000).toFixed(2)} L bonus ✓`
+        : 'Țintă 2 L atinsă ✓';
+    }
     if (isEditingPastDate) return `Completare ${activeDate}`;
     const now = new Date();
     const minutesLeftUntil20 = Math.max(30, (20 - now.getHours()) * 60 - now.getMinutes());
@@ -104,7 +109,8 @@ export const ApothecaryModule: React.FC = () => {
     [selectedDayIdx]
   );
 
-  const waterPct = Math.min(100, Math.round((activeLog.waterMl / 2750) * 100));
+  const waterPct = Math.min(100, Math.round((activeLog.waterMl / 2000) * 100));
+  const waterBonusMl = Math.max(0, activeLog.waterMl - 2000);
   const lipidHistory = useMemo(
     () => state.measurements.filter((m) => m.ldlCholesterol || m.totalCholesterol),
     [state.measurements]
@@ -136,18 +142,30 @@ export const ApothecaryModule: React.FC = () => {
           <div className="flex items-center gap-2">
             <Droplets className="h-4 w-4 text-[#3A6F8F]" />
             <span className="text-xs font-extrabold text-[#1F3A47] tabular-nums">
-              {(activeLog.waterMl / 1000).toFixed(2)} / 2.75 L
+              {(activeLog.waterMl / 1000).toFixed(2)} / 2.0 L
             </span>
             <span className="text-[10.5px] font-medium text-[#456370]">· {hydrationPaceHint}</span>
           </div>
-          <span className="rounded-full bg-[#3A6F8F]/15 px-2 py-0.5 text-[10.5px] font-bold text-[#25526B] tabular-nums">
-            {waterPct}%
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+              waterBonusMl > 0
+                ? 'bg-[#355E43] text-[#EEF7F0]'
+                : waterPct >= 100
+                  ? 'bg-[#355E43]/20 text-[#264E34]'
+                  : 'bg-[#3A6F8F]/15 text-[#25526B]'
+            }`}
+          >
+            {waterBonusMl > 0 ? `+${(waterBonusMl / 1000).toFixed(2)}L bonus` : `${waterPct}%`}
           </span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#CCE0E6]">
           <div
             style={{ width: `${waterPct}%` }}
-            className="h-full rounded-full bg-gradient-to-r from-[#4A89AA] to-[#2F6A87] transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              waterPct >= 100
+                ? 'bg-gradient-to-r from-[#3A8F66] to-[#2B6E4C]'
+                : 'bg-gradient-to-r from-[#4A89AA] to-[#2F6A87]'
+            }`}
           />
         </div>
         <div className="mt-2 flex items-center gap-1.5">
@@ -161,14 +179,16 @@ export const ApothecaryModule: React.FC = () => {
               +{ml} ml
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setWaterMl(activeLog.waterMl < 2000 ? 2000 : 2750, activeDate)}
-            className="flex-1 rounded-xl border border-[#3A6F8F]/45 bg-[#DDF0F6] py-1.5 text-[11px] font-extrabold text-[#1F4E66] transition hover:bg-[#CDE6EF] active:scale-95"
-            title="Setează rapid 2 L sau 2.75 L"
-          >
-            {activeLog.waterMl < 2000 ? 'Set 2 L' : 'Set 2.75 L'}
-          </button>
+          {activeLog.waterMl < 2000 && (
+            <button
+              type="button"
+              onClick={() => setWaterMl(2000, activeDate)}
+              className="flex-1 rounded-xl border border-[#3A6F8F]/45 bg-[#DDF0F6] py-1.5 text-[11px] font-extrabold text-[#1F4E66] transition hover:bg-[#CDE6EF] active:scale-95"
+              title="Setează rapid ținta ideală de 2 L"
+            >
+              Set 2 L
+            </button>
+          )}
           <button
             type="button"
             onClick={() => addWater(-250, activeDate)}

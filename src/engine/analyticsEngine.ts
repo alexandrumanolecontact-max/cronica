@@ -594,7 +594,7 @@ export function computePeriodAnalytics(
     Math.round(
       city.buildings.apothecary.level * 7 +
         Math.min(22, (city.stats.cleanDietDays / 45) * 22) +
-        Math.min(18, (cur.waterAvgL / 2.5) * 18) +
+        Math.min(18, (cur.waterAvgL / 2.0) * 18) +
         (cur.avgDigestion > 0 ? cur.avgDigestion : 0)
     ),
     8,
