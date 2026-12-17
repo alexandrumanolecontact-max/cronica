@@ -74,6 +74,11 @@ interface CronicaContextValue {
   loaded: boolean;
   todayISO: string;
   todayLog: DailyLog;
+  activeDate: string;
+  activeLog: DailyLog;
+  isEditingPastDate: boolean;
+  setActiveDate: (date: string) => void;
+  resetToToday: () => void;
   toasts: FloatingToast[];
   cloudUser: User | null;
   cloudConfigured: boolean;
@@ -97,6 +102,7 @@ interface CronicaContextValue {
   toggleHabit: (habitId: HabitId, date?: string) => void;
   setPlanMode: (mode: 'A' | 'B', date?: string) => void;
   addWater: (deltaMl: number, date?: string) => void;
+  setWaterMl: (targetMl: number, date?: string) => void;
   toggleGregerItem: (itemId: string, date?: string) => void;
   toggleMealCompleted: (mealId: string, date?: string) => void;
   updateDailyLog: (patch: Partial<DailyLog>, date?: string) => void;
@@ -250,7 +256,55 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const skipNextOutboxRef = useRef(false);
   const syncTimerRef = useRef<number | null>(null);
 
-  const todayISO = getTodayISO();
+  // Live real-world calendar date (Europe/Bucharest) that automatically rolls over at midnight / app wake
+  const [todayISO, setTodayISO] = useState<string>(() => getTodayISO());
+  const [activeDateRaw, setActiveDateRaw] = useState<string>(() => getTodayISO());
+  const todayRef = useRef<string>(todayISO);
+  todayRef.current = todayISO;
+
+  useEffect(() => {
+    const syncRealToday = () => {
+      const realNow = getTodayISO();
+      if (realNow !== todayRef.current) {
+        const oldToday = todayRef.current;
+        todayRef.current = realNow;
+        setTodayISO(realNow);
+        // Automatically follow real time whenever user was on "Astăzi" (never strand on yesterday!)
+        setActiveDateRaw((prev) => (prev === oldToday || prev > realNow ? realNow : prev));
+      }
+    };
+    const intervalId = window.setInterval(syncRealToday, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncRealToday();
+    };
+    window.addEventListener('focus', syncRealToday);
+    window.addEventListener('pageshow', syncRealToday);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncRealToday);
+      window.removeEventListener('pageshow', syncRealToday);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  const activeDate = activeDateRaw > todayISO ? todayISO : activeDateRaw;
+  const isEditingPastDate = activeDate !== todayISO;
+
+  const setActiveDate = useCallback((nextDate: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) return;
+    const realToday = getTodayISO();
+    setActiveDateRaw(nextDate > realToday ? realToday : nextDate);
+  }, []);
+
+  const resetToToday = useCallback(() => {
+    const realToday = getTodayISO();
+    if (realToday !== todayRef.current) {
+      todayRef.current = realToday;
+      setTodayISO(realToday);
+    }
+    setActiveDateRaw(realToday);
+  }, []);
 
   const pushToast = useCallback(
     (label: string, building?: BuildingId, tone: FloatingToast['tone'] = 'gold') => {
@@ -401,7 +455,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [state, loaded, cloudUser, executeRowSync, refreshDiagnostics]);
 
-  const city = useMemo(() => computeCityState(state), [state]);
+  const city = useMemo(() => computeCityState(state, todayISO), [state, todayISO]);
   const playerLevel = useMemo(() => computePlayerLevel(state, todayISO), [state, todayISO]);
 
   const dismissLevelUpBanner = useCallback(() => {
@@ -482,6 +536,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const todayLog = useMemo(() => getLogForDate(todayISO), [getLogForDate, todayISO]);
+  const activeLog = useMemo(() => getLogForDate(activeDate), [getLogForDate, activeDate]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
     const nowIso = new Date().toISOString();
@@ -681,7 +736,9 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const nextMl = Math.max(0, Math.min(6000, (existing.waterMl || 0) + deltaMl));
         const nextHabits = { ...existing.habits };
         if (nextMl >= 500) nextHabits.water_morning = true;
+        else if (deltaMl < 0 && existing.waterMl >= 500) nextHabits.water_morning = false;
         if (nextMl >= 2500) nextHabits.water_full = true;
+        else if (deltaMl < 0 && existing.waterMl >= 2500) nextHabits.water_full = false;
         let nextEvents = prev.activityEvents || [];
         if (deltaMl > 0) {
           pushToast(`+${deltaMl} ml apă (${(nextMl / 1000).toFixed(2)} L)`, 'apothecary', 'wood');
@@ -707,6 +764,54 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
             [date]: {
               ...existing,
               waterMl: nextMl,
+              habits: nextHabits,
+              updatedAt: nowIso,
+            },
+          },
+          lastUpdatedAt: nowIso,
+        };
+      });
+    },
+    [pushToast]
+  );
+
+  const setWaterMl = useCallback(
+    (targetMl: number, date = getTodayISO()) => {
+      const clamped = Math.max(0, Math.min(6000, Math.round(targetMl)));
+      const nowIso = new Date().toISOString();
+      setState((prev) => {
+        const existing = prev.dailyLogs[date] || createDefaultDailyLog(date);
+        const delta = clamped - (existing.waterMl || 0);
+        const nextHabits = { ...existing.habits };
+        if (clamped >= 500) nextHabits.water_morning = true;
+        else nextHabits.water_morning = false;
+        if (clamped >= 2500) nextHabits.water_full = true;
+        else nextHabits.water_full = false;
+        let nextEvents = prev.activityEvents || [];
+        if (delta > 0) {
+          pushToast(`Apă setată la ${(clamped / 1000).toFixed(2)} L`, 'apothecary', 'wood');
+          nextEvents = prependEvent(
+            nextEvents,
+            makeActivityEvent({
+              category: 'water',
+              action: 'water_set',
+              label: `Apă înregistrată: ${(clamped / 1000).toFixed(2)} L`,
+              date,
+              valueNum: delta,
+              unit: 'ml',
+              xpDelta: Math.round((delta / 1000) * 7),
+              nowIso,
+            })
+          );
+        }
+        return {
+          ...prev,
+          activityEvents: nextEvents,
+          dailyLogs: {
+            ...prev.dailyLogs,
+            [date]: {
+              ...existing,
+              waterMl: clamped,
               habits: nextHabits,
               updatedAt: nowIso,
             },
@@ -1930,6 +2035,11 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     loaded,
     todayISO,
     todayLog,
+    activeDate,
+    activeLog,
+    isEditingPastDate,
+    setActiveDate,
+    resetToToday,
     toasts,
     cloudUser,
     cloudConfigured: isSupabaseConfigured,
@@ -1949,6 +2059,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleHabit,
     setPlanMode,
     addWater,
+    setWaterMl,
     toggleGregerItem,
     toggleMealCompleted,
     updateDailyLog,

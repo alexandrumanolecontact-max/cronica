@@ -10,6 +10,9 @@ import { LibraryModule } from './modules/LibraryModule';
 import { GuildModule } from './modules/GuildModule';
 import { ClocktowerModule } from './modules/ClocktowerModule';
 import { ChronicleModule, type ChronicleTabId } from './modules/ChronicleModule';
+import { ActiveDateBar } from './ActiveDateBar';
+
+const DAILY_DATE_BUILDINGS: BuildingId[] = ['citadel', 'apothecary', 'clocktower', 'library', 'guild'];
 
 interface BuildingSheetProps {
   buildingId: BuildingId | null;
@@ -52,7 +55,7 @@ export const BuildingSheet: React.FC<BuildingSheetProps> = ({
       case 'clocktower':
         return <ClocktowerModule />;
       case 'chronicle':
-        return <ChronicleModule initialTab={chronicleInitialTab} />;
+        return <ChronicleModule initialTab={chronicleInitialTab} onNavigateBuilding={onNavigateBuilding} />;
     }
   };
 
@@ -148,6 +151,9 @@ export const BuildingSheet: React.FC<BuildingSheetProps> = ({
             </div>
           )}
         </div>
+
+        {/* Unified Active Date Bar for Daily Tasks (Citadel, Menu/Water, Sleep, Reading, Guild) */}
+        {DAILY_DATE_BUILDINGS.includes(buildingId) && <ActiveDateBar />}
 
         {/* Scrollable Parchment Body */}
         <div className="cronica-scroll safe-bottom flex-1 overflow-y-auto px-3.5 py-3.5 sm:px-4">

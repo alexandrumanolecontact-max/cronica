@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Moon, PhoneOff, Sparkles, Star, Sun } from 'lucide-react';
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useCronica } from '../../context/CronicaContext';
@@ -20,7 +20,16 @@ function shiftTimeStr(hhmm: string, deltaMin: number): string {
 }
 
 export const ClocktowerModule: React.FC = () => {
-  const { state, city, todayISO, todayLog, updateDailyLog, toggleHabit, updateProfile } = useCronica();
+  const {
+    state,
+    city,
+    activeDate,
+    activeLog,
+    isEditingPastDate,
+    updateDailyLog,
+    toggleHabit,
+    updateProfile,
+  } = useCronica();
 
   const targetWake = state.profile.targetWakeTime || '06:30';
   const sleepPlan = useMemo(() => {
@@ -31,11 +40,20 @@ export const ClocktowerModule: React.FC = () => {
     return { bedtimeTarget, readingTime, phoneAwayTime, lastMealTime };
   }, [targetWake]);
 
-  const [bedtime, setBedtime] = useState(todayLog.sleepBedtime || sleepPlan.bedtimeTarget);
-  const [waketime, setWaketime] = useState(todayLog.sleepWaketime || targetWake);
-  const [quality, setQuality] = useState(todayLog.sleepQuality || 4);
-  const [energy, setEnergy] = useState(todayLog.energyScore || 7);
-  const [socialFreeHrs, setSocialFreeHrs] = useState(todayLog.socialMediaFreeHours || 3);
+  const [bedtime, setBedtime] = useState(activeLog.sleepBedtime || sleepPlan.bedtimeTarget);
+  const [waketime, setWaketime] = useState(activeLog.sleepWaketime || targetWake);
+  const [quality, setQuality] = useState(activeLog.sleepQuality || 4);
+  const [energy, setEnergy] = useState(activeLog.energyScore || 7);
+  const [socialFreeHrs, setSocialFreeHrs] = useState(activeLog.socialMediaFreeHours || 3);
+
+  // Sync form controls whenever user switches to another date (e.g. Yesterday)
+  useEffect(() => {
+    setBedtime(activeLog.sleepBedtime || sleepPlan.bedtimeTarget);
+    setWaketime(activeLog.sleepWaketime || targetWake);
+    setQuality(activeLog.sleepQuality || 4);
+    setEnergy(activeLog.energyScore || 7);
+    setSocialFreeHrs(activeLog.socialMediaFreeHours || 3);
+  }, [activeDate, activeLog.updatedAt, sleepPlan.bedtimeTarget, targetWake]);
 
   const previewHours = calcDurationHours(bedtime, waketime);
 
@@ -50,7 +68,7 @@ export const ClocktowerModule: React.FC = () => {
         energyScore: energy,
         socialMediaFreeHours: socialFreeHrs,
       },
-      todayISO
+      activeDate
     );
   };
 
@@ -72,7 +90,7 @@ export const ClocktowerModule: React.FC = () => {
       <div className="flex items-center justify-between rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-[11px] tabular-nums">
         <span>Medie: <strong className="text-[#2C241E]">{city.stats.avgSleepHours > 0 ? `${city.stats.avgSleepHours}h` : '—'}</strong></span>
         <span>Țintă: <strong className="text-[#695A82]">8–9h</strong></span>
-        <span>Energie: <strong className="text-[#355E43]">{todayLog.energyScore ? `${todayLog.energyScore}/10` : '—'}</strong></span>
+        <span>Energie: <strong className="text-[#355E43]">{activeLog.energyScore ? `${activeLog.energyScore}/10` : '—'}</strong></span>
       </div>
 
       {/* CLEAN SLEEP LADDER CARD */}
@@ -126,7 +144,7 @@ export const ClocktowerModule: React.FC = () => {
       <form onSubmit={handleSaveSleep} className="space-y-3 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3.5">
         <div className="flex items-center justify-between">
           <h4 className="flex items-center gap-1.5 font-display text-sm font-bold text-[#2C241E]">
-            <Moon className="h-4 w-4 text-[#695A82]" /> Jurnal Somn & Energie ({todayISO})
+            <Moon className="h-4 w-4 text-[#695A82]" /> Jurnal Somn & Energie ({activeDate})
           </h4>
           <span className="rounded-full bg-[#ECE5F4] px-2.5 py-0.5 text-xs font-bold text-[#52436B] tabular-nums">
             {previewHours} ore
@@ -220,7 +238,7 @@ export const ClocktowerModule: React.FC = () => {
       {/* Digital Detox & Evening Care Anchors */}
       <div className="space-y-2">
         <h4 className="px-1 font-display text-xs font-bold uppercase text-[#5C4E42]">
-          Ancore Detox & Îngrijire Azi
+          Ancore Detox & Îngrijire {isEditingPastDate ? `(${activeDate})` : 'Azi'}
         </h4>
         {[
           {
@@ -240,12 +258,12 @@ export const ClocktowerModule: React.FC = () => {
           },
         ].map((item) => {
           const Icon = item.icon;
-          const done = Boolean(todayLog.habits[item.id]);
+          const done = Boolean(activeLog.habits[item.id]);
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => toggleHabit(item.id, todayISO)}
+              onClick={() => toggleHabit(item.id, activeDate)}
               className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
                 done ? 'border-[#355E43]/45 bg-[#E3ECDF]' : 'border-[#D8CAB0] bg-[#FAF6EC]'
               }`}

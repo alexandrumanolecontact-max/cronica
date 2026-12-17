@@ -32,7 +32,7 @@ export const GuildModule: React.FC = () => {
   const {
     state,
     city,
-    todayISO,
+    activeDate,
     addDeepWorkSession,
     togglePhotoPlanItem,
     addOutreachContact,
@@ -159,7 +159,7 @@ export const GuildModule: React.FC = () => {
   const handleCompleteDeepWork = (overrideMin?: number) => {
     const elapsedMin = overrideMin ?? Math.max(5, Math.round((presetMin * 60 - secondsLeft) / 60) || presetMin);
     addDeepWorkSession({
-      date: todayISO,
+      date: activeDate,
       category: dwCategory,
       durationMin: elapsedMin,
       goal: dwGoal.trim() || `Sesiune focus (${dwCategory})`,
@@ -179,7 +179,7 @@ export const GuildModule: React.FC = () => {
       location: contactLocation.trim() || 'Iași',
       status: 'contactat',
       estimatedValueRon: contactVal || 0,
-      contactedAt: todayISO,
+      contactedAt: activeDate,
     });
     setContactName('');
   };
@@ -189,7 +189,7 @@ export const GuildModule: React.FC = () => {
     const amt = Number(finAmount);
     if (!amt || amt <= 0) return;
     addFinancialEntry({
-      date: todayISO,
+      date: activeDate,
       type: finType,
       amountRon: amt,
       description: finDesc.trim() || 'Intrare Trezorerie',

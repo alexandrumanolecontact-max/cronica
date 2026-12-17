@@ -14,7 +14,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import { useCronica } from '../../context/CronicaContext';
 import { TRANSFORMATION_ROADMAP } from '../../data/biblia2027';
 import { savePhotoBlob } from '../../lib/photoStore';
-import type { ChronicleMemory } from '../../types/cronica';
+import type { BuildingId, ChronicleMemory } from '../../types/cronica';
 import { CronicaPhoto } from '../CronicaPhoto';
 import { InsightsView } from '../chronicle/InsightsView';
 import { TimeMachineView } from '../chronicle/TimeMachineView';
@@ -39,7 +39,10 @@ export type ChronicleTabId =
   | 'monuments'
   | 'roadmap';
 
-export const ChronicleModule: React.FC<{ initialTab?: ChronicleTabId }> = ({ initialTab }) => {
+export const ChronicleModule: React.FC<{
+  initialTab?: ChronicleTabId;
+  onNavigateBuilding?: (id: BuildingId) => void;
+}> = ({ initialTab, onNavigateBuilding }) => {
   const {
     state,
     city,
@@ -286,7 +289,7 @@ export const ChronicleModule: React.FC<{ initialTab?: ChronicleTabId }> = ({ ini
       {tab === 'taverna' && <TavernaView />}
 
       {/* v2.5 ARCHIVE TABS */}
-      {tab === 'timemachine' && <TimeMachineView />}
+      {tab === 'timemachine' && <TimeMachineView onNavigateBuilding={onNavigateBuilding} />}
       {tab === 'insights' && <InsightsView />}
       {tab === 'worldmap' && <WorldMapView />}
       {tab === 'wrapped' && <LifeWrappedDeck />}

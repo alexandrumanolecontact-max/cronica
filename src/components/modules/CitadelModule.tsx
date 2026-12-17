@@ -4,8 +4,6 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Droplets,
   Flame,
@@ -31,15 +29,18 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
     city,
     todayISO,
     todayLog,
-    getLogForDate,
+    activeDate,
+    activeLog,
+    isEditingPastDate,
+    setActiveDate,
     toggleHabit,
     setPlanMode,
     addWater,
+    setWaterMl,
     togglePrepChecklist,
   } = useCronica();
 
   const [activeTab, setActiveTab] = useState<'checklist' | 'campaigns' | 'challenge' | 'orar'>('checklist');
-  const [selectedDate, setSelectedDate] = useState(todayISO);
   const [showPrepChecklist, setShowPrepChecklist] = useState(false);
 
   // 5-Minute Anti-Inertia Starter Timer ("N-am chef? Doar 5 minute!")
@@ -132,7 +133,7 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
     };
   }, [todayLog, nextSession2027]);
 
-  const log = getLogForDate(selectedDate);
+  const log = activeLog;
   const completedCount = DAILY_HABITS.filter((h) => log.habits[h.id]).length;
   const dayOk = isDaySuccessful(log);
   const targetMin = log.planMode === 'B' ? 3 : 6;
@@ -194,8 +195,8 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
 
       {activeTab === 'checklist' && (
         <div className="space-y-3">
-          {/* COMPACT 1-LINE ACTION COACH + 5M ANTI-INERTIA TIMER */}
-          {selectedDate === todayISO && (
+          {/* COMPACT 1-LINE ACTION COACH + 5M ANTI-INERTIA TIMER (Today only) */}
+          {!isEditingPastDate && (
             <div className="rounded-2xl border border-[#C8AE82]/70 bg-gradient-to-r from-[#2B2016] to-[#231B14] px-3 py-2.5 text-[#F6ECE0] shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -250,59 +251,11 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
             </div>
           )}
 
-          {/* COMPACT DATE, PLAN A/B, PROGRESS & WATER STRIP */}
+          {/* COMPACT PLAN A/B, PROGRESS & WATER STRIP */}
           <div className="space-y-2.5 rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setSelectedDate((d) => addDaysISO(d, -1))}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#D4C4A6] bg-[#F7F2E7] text-[#3E3228] hover:bg-[#E7DBC5]"
-                  aria-label="Ziua anterioară"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="px-1.5 text-xs font-bold text-[#2C241E] tabular-nums">
-                  {selectedDate === todayISO ? 'Astăzi' : selectedDate}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDate((d) => addDaysISO(d, 1))}
-                  disabled={selectedDate >= todayISO}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#D4C4A6] bg-[#F7F2E7] text-[#3E3228] hover:bg-[#E7DBC5] disabled:opacity-40"
-                  aria-label="Ziua următoare"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Plan A / Plan B Toggle */}
-              <div className="flex items-center rounded-xl border border-[#D4C4A6] bg-[#F7F2E7] p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setPlanMode('A', selectedDate)}
-                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
-                    log.planMode === 'A' ? 'bg-[#355E43] text-[#F6F1E5]' : 'text-[#5C4E42]'
-                  }`}
-                >
-                  Plan A
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPlanMode('B', selectedDate)}
-                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
-                    log.planMode === 'B' ? 'bg-[#A97A38] text-[#FFF9EE]' : 'text-[#5C4E42]'
-                  }`}
-                >
-                  Plan B
-                </button>
-              </div>
-            </div>
-
-            {/* Slim Daily Progress + Quick Water in one glance */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-[#3C3026] tabular-nums">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-extrabold text-[#2C241E] tabular-nums">
                   {completedCount}/11 obiceiuri
                 </span>
                 <span
@@ -315,41 +268,85 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
                       <CheckCircle2 className="h-3 w-3" /> Zi reușită
                     </>
                   ) : (
-                    `Minim ${targetMin} pt. streak`
+                    `Minim ${targetMin}`
                   )}
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#DDD0B6]">
-                <div
-                  style={{ width: `${Math.round((completedCount / 11) * 100)}%` }}
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    dayOk ? 'bg-[#355E43]' : 'bg-[#B67E36]'
+
+              {/* Plan A / Plan B Toggle */}
+              <div className="flex items-center rounded-xl border border-[#D4C4A6] bg-[#F7F2E7] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setPlanMode('A', activeDate)}
+                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                    log.planMode === 'A' ? 'bg-[#355E43] text-[#F6F1E5]' : 'text-[#5C4E42]'
                   }`}
-                />
+                >
+                  Plan A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlanMode('B', activeDate)}
+                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                    log.planMode === 'B' ? 'bg-[#A97A38] text-[#FFF9EE]' : 'text-[#5C4E42]'
+                  }`}
+                >
+                  Plan B
+                </button>
               </div>
             </div>
 
-            {/* 1-Line Quick Water Row */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#CFC1A4] bg-[#F7F2E7] px-2.5 py-1.5">
+            {/* Slim Daily Progress Bar */}
+            <div className="h-2 overflow-hidden rounded-full bg-[#DDD0B6]">
+              <div
+                style={{ width: `${Math.round((completedCount / 11) * 100)}%` }}
+                className={`h-full rounded-full transition-all duration-300 ${
+                  dayOk ? 'bg-[#355E43]' : 'bg-[#B67E36]'
+                }`}
+              />
+            </div>
+
+            {/* 1-Line Quick Water Row (+250, +500, 2L preset, -250) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFC1A4] bg-[#F7F2E7] px-2.5 py-1.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#2C241E] tabular-nums">
                 <Droplets className="h-4 w-4 text-[#3A6F8F]" />
                 <span>{(log.waterMl / 1000).toFixed(2)} / 2.75 L</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => addWater(250, selectedDate)}
-                  className="rounded-lg bg-[#3D6B82] px-2.5 py-1 text-[11px] font-bold text-white transition active:scale-95"
+                  onClick={() => addWater(250, activeDate)}
+                  className="rounded-lg bg-[#3D6B82] px-2 py-1 text-[10.5px] font-bold text-white transition active:scale-95"
                 >
-                  +250 ml
+                  +250
                 </button>
                 <button
                   type="button"
-                  onClick={() => addWater(500, selectedDate)}
-                  className="rounded-lg bg-[#2C5266] px-2.5 py-1 text-[11px] font-bold text-white transition active:scale-95"
+                  onClick={() => addWater(500, activeDate)}
+                  className="rounded-lg bg-[#2C5266] px-2 py-1 text-[10.5px] font-bold text-white transition active:scale-95"
                 >
-                  +500 ml
+                  +500
                 </button>
+                {log.waterMl < 2000 && (
+                  <button
+                    type="button"
+                    onClick={() => setWaterMl(2000, activeDate)}
+                    className="rounded-lg border border-[#3A6F8F]/45 bg-[#E6F1F5] px-2 py-1 text-[10.5px] font-extrabold text-[#1E4F69] transition hover:bg-[#D5E8F0] active:scale-95"
+                    title="Setează rapid 2.0 L pentru această zi"
+                  >
+                    2 L
+                  </button>
+                )}
+                {log.waterMl > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => addWater(-250, activeDate)}
+                    className="rounded-lg border border-[#CFC1A4] bg-white px-2 py-1 text-[10.5px] font-bold text-[#5C4E42] transition active:scale-95"
+                    title="Scade 250 ml"
+                  >
+                    -250
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -372,7 +369,7 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
                       <button
                         key={habit.id}
                         type="button"
-                        onClick={() => toggleHabit(habit.id, selectedDate)}
+                        onClick={() => toggleHabit(habit.id, activeDate)}
                         className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.99] ${
                           checked
                             ? 'border-[#355E43]/40 bg-[#E3ECDF]'
@@ -412,7 +409,7 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
           })}
 
           {/* v7.0 Quantified-Self Daily Telemetry Check-in (15s) */}
-          <DailyTelemetryCard selectedDate={selectedDate} log={log} />
+          <DailyTelemetryCard selectedDate={activeDate} log={log} />
         </div>
       )}
 
@@ -454,7 +451,7 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
                   type="button"
                   disabled={d.isFuture}
                   onClick={() => {
-                    setSelectedDate(d.date);
+                    setActiveDate(d.date);
                     setActiveTab('checklist');
                   }}
                   className={`flex flex-col items-center justify-center rounded-xl border py-2 text-center transition ${

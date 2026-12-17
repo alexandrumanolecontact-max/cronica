@@ -17,6 +17,7 @@ import {
   Coins,
   Droplets,
   Dumbbell,
+  Edit3,
   Flame,
   MapPin,
   Moon,
@@ -27,6 +28,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { useCronica } from '../../context/CronicaContext';
+import type { BuildingId } from '../../types/cronica';
 import { DAILY_HABITS } from '../../data/biblia2027';
 import { addDaysISO, computeCityState, getDayOfWeekRo, isDaySuccessful } from '../../engine/cityEngine';
 import { CronicaPhoto } from '../CronicaPhoto';
@@ -81,13 +83,23 @@ interface DayCellMeta {
   other: boolean;
 }
 
-export const TimeMachineView: React.FC = () => {
-  const { state, todayISO } = useCronica();
+export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) => void }> = ({
+  onNavigateBuilding,
+}) => {
+  const { state, todayISO, addWater, setWaterMl, toggleHabit, setActiveDate } = useCronica();
   const [selectedDate, setSelectedDate] = useState(todayISO);
   const [monthCursor, setMonthCursor] = useState(todayISO.slice(0, 7)); // YYYY-MM
   const [searchQuery, setSearchQuery] = useState('');
   const [showUncompletedHabits, setShowUncompletedHabits] = useState(true);
   const [showTimelineEvents, setShowTimelineEvents] = useState(false);
+
+  const canEditDate = selectedDate <= todayISO;
+
+  const openDateInModule = (target: BuildingId) => {
+    if (!canEditDate) return;
+    setActiveDate(selectedDate);
+    onNavigateBuilding?.(target);
+  };
 
   // Collect all dates that have ANY recorded life event
   const activeDatesMap = useMemo(() => {
@@ -619,7 +631,7 @@ export const TimeMachineView: React.FC = () => {
             <div className="text-[9px] font-bold uppercase text-[#6B5B4D]">Apă & Somn</div>
             <div className="font-bold text-[#2C241E] tabular-nums">
               <Droplets className="mr-0.5 inline h-3 w-3 text-[#3A6F8F]" />
-              {((capsule.log?.waterMl || 0) / 1000).toFixed(1)}L ·{' '}
+              {((capsule.log?.waterMl || 0) / 1000).toFixed(2)}L ·{' '}
               <Moon className="mr-0.5 inline h-3 w-3 text-[#695A82]" />
               {capsule.log?.sleepHours ? `${capsule.log.sleepHours}h` : '—'}
             </div>
@@ -632,14 +644,91 @@ export const TimeMachineView: React.FC = () => {
           </div>
         </div>
 
-        {/* EXPLICIT 11-HABIT CHECKLIST BREAKDOWN ("Ce am îndeplinit pe ziua respectivă") */}
-        {capsule.log && (
+        {/* DIRECT RETROACTIVE EDITING BAR (Water + 1-Tap Open in Daily Modules for any date <= todayISO) */}
+        {canEditDate && (
+          <div className="space-y-2 rounded-xl border border-[#D4B47B]/70 bg-[#FAF4E4] p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#5C3D0E]">
+                <Edit3 className="h-3.5 w-3.5 text-[#A97424]" />
+                <span>Completează / Editează ziua ({selectedDate === todayISO ? 'Astăzi' : selectedDate})</span>
+              </div>
+              {onNavigateBuilding && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openDateInModule('citadel')}
+                    className="rounded-lg bg-[#2C241E] px-2 py-1 text-[10px] font-bold text-[#F5D692] transition hover:bg-[#3E3228] active:scale-95"
+                  >
+                    Azi
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDateInModule('apothecary')}
+                    className="rounded-lg border border-[#3A6F8F]/40 bg-[#E6F1F5] px-2 py-1 text-[10px] font-bold text-[#1F4E66] transition hover:bg-[#D5E8F0] active:scale-95"
+                  >
+                    Meniu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDateInModule('clocktower')}
+                    className="rounded-lg border border-[#695A82]/40 bg-[#EFE9F7] px-2 py-1 text-[10px] font-bold text-[#4B3C63] transition hover:bg-[#E2D8F2] active:scale-95"
+                  >
+                    Somn
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Instant Water Logger right inside Calendar */}
+            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-[#C6D5DB] bg-[#EFF6F8] px-2.5 py-1.5">
+              <div className="flex items-center gap-1 text-[11px] font-bold text-[#1F3A47] tabular-nums">
+                <Droplets className="h-3.5 w-3.5 text-[#3A6F8F]" />
+                <span>Apă: {((capsule.log?.waterMl || 0) / 1000).toFixed(2)} L</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => addWater(250, selectedDate)}
+                  className="rounded-lg bg-[#3D6B82] px-2 py-1 text-[10px] font-bold text-white transition active:scale-95"
+                >
+                  +250
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addWater(500, selectedDate)}
+                  className="rounded-lg bg-[#2C5266] px-2 py-1 text-[10px] font-bold text-white transition active:scale-95"
+                >
+                  +500
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWaterMl((capsule.log?.waterMl || 0) < 2000 ? 2000 : 2750, selectedDate)}
+                  className="rounded-lg border border-[#3A6F8F]/50 bg-white px-2 py-1 text-[10px] font-extrabold text-[#1E4F69] transition hover:bg-[#DCEEF5] active:scale-95"
+                >
+                  {(capsule.log?.waterMl || 0) < 2000 ? 'Set 2 L' : 'Set 2.75 L'}
+                </button>
+                {(capsule.log?.waterMl || 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => addWater(-250, selectedDate)}
+                    className="rounded-lg border border-[#B8CDD6] bg-white px-1.5 py-1 text-[10px] font-bold text-[#456370] active:scale-95"
+                  >
+                    -250
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* INTERACTIVE 11-HABIT CHECKLIST BREAKDOWN (Tap any habit to toggle retroactively!) */}
+        {(capsule.log || canEditDate) && (
           <div className="space-y-2 rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] p-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-bold text-[#2E583D]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>
-                  Obiceiuri Îndeplinite ({capsule.habitsDone.length}/{DAILY_HABITS.length} · {capsule.habitPercent}%)
+                  Obiceiuri ({capsule.habitsDone.length}/{DAILY_HABITS.length} · {capsule.habitPercent}%)
                 </span>
               </div>
               {capsule.habitsMissed.length > 0 && (
@@ -665,56 +754,67 @@ export const TimeMachineView: React.FC = () => {
               />
             </div>
 
-            {/* Completed Habits List */}
+            {/* Completed Habits List (clickable to uncheck if needed) */}
             {capsule.habitsDone.length > 0 ? (
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {capsule.habitsDone.map((h) => (
-                  <div
+                  <button
                     key={h.id}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#E4F0E5] px-2 py-1 text-[11px] font-semibold text-[#1F442C]"
+                    type="button"
+                    disabled={!canEditDate}
+                    onClick={() => canEditDate && toggleHabit(h.id, selectedDate)}
+                    className="flex items-center gap-1.5 rounded-lg bg-[#E4F0E5] px-2 py-1.5 text-left text-[11px] font-semibold text-[#1F442C] transition hover:bg-[#D5E8D7] active:scale-[0.99] disabled:cursor-default"
+                    title={canEditDate ? 'Apasă ca să debifezi acest obicei' : undefined}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2E6B42]" />
                     <span className="truncate">{h.shortTitle}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] italic text-[#7A6A5A]">Niciun obicei din checklist nu a fost bifat în această zi.</p>
+              <p className="text-[11px] italic text-[#7A6A5A]">
+                Niciun obicei bifat încă — apasă pe oricare de mai jos ca să completezi ziua!
+              </p>
             )}
 
-            {/* Missed / Remaining Habits */}
+            {/* Missed / Remaining Habits (clickable to check off retroactively!) */}
             {showUncompletedHabits && capsule.habitsMissed.length > 0 && (
               <div className="grid grid-cols-1 gap-1 border-t border-[#EAE0CC] pt-1.5 sm:grid-cols-2">
                 {capsule.habitsMissed.map((h) => (
-                  <div
+                  <button
                     key={h.id}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#F4EFE4] px-2 py-1 text-[11px] text-[#8B7D6E]"
+                    type="button"
+                    disabled={!canEditDate}
+                    onClick={() => canEditDate && toggleHabit(h.id, selectedDate)}
+                    className="flex items-center gap-1.5 rounded-lg bg-[#F4EFE4] px-2 py-1.5 text-left text-[11px] text-[#6E6053] transition hover:bg-[#EAE1CE] hover:text-[#2C241E] active:scale-[0.99] disabled:cursor-default"
+                    title={canEditDate ? 'Apasă ca să bifezi retroactiv acest obicei' : undefined}
                   >
-                    <Circle className="h-3 w-3 shrink-0 text-[#B8A996]" />
+                    <Circle className="h-3.5 w-3.5 shrink-0 text-[#B8A996]" />
                     <span className="truncate">{h.shortTitle}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
 
             {/* Nutrition Meals & Greger Checklist Badges */}
-            {((capsule.log.mealsCompleted && capsule.log.mealsCompleted.length > 0) ||
-              (capsule.log.gregerItems && capsule.log.gregerItems.length > 0)) && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-[#EAE0CC] pt-1.5 text-[10.5px] font-semibold text-[#4E4136]">
-                {capsule.log.mealsCompleted.length > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
-                    <Utensils className="h-3 w-3 text-[#355E43]" />
-                    Mese din plan: {capsule.log.mealsCompleted.length}/4
-                  </span>
-                )}
-                {capsule.log.gregerItems.length > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
-                    <Sparkles className="h-3 w-3 text-[#B57F2E]" />
-                    Protocol Greger: {capsule.log.gregerItems.length} bifate
-                  </span>
-                )}
-              </div>
-            )}
+            {capsule.log &&
+              ((capsule.log.mealsCompleted && capsule.log.mealsCompleted.length > 0) ||
+                (capsule.log.gregerItems && capsule.log.gregerItems.length > 0)) && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#EAE0CC] pt-1.5 text-[10.5px] font-semibold text-[#4E4136]">
+                  {capsule.log.mealsCompleted.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
+                      <Utensils className="h-3 w-3 text-[#355E43]" />
+                      Mese din plan: {capsule.log.mealsCompleted.length}/4
+                    </span>
+                  )}
+                  {capsule.log.gregerItems.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
+                      <Sparkles className="h-3 w-3 text-[#B57F2E]" />
+                      Protocol Greger: {capsule.log.gregerItems.length} bifate
+                    </span>
+                  )}
+                </div>
+              )}
           </div>
         )}
 
@@ -1068,11 +1168,10 @@ export const TimeMachineView: React.FC = () => {
           </div>
         )}
 
-        {/* Empty Day Fallback */}
-        {!capsule.hasAnyActivity && (
+        {/* Empty Day Fallback (only for future dates, since past dates can be filled right above!) */}
+        {!capsule.hasAnyActivity && !canEditDate && (
           <div className="rounded-xl bg-[#FAF6EC] p-4 text-center text-xs text-[#7A6A5A]">
-            Nicio înregistrare în istoric pentru <strong>{formatFullDateRo(selectedDate)}</strong>. Apasă pe orice zi
-            colorată din calendar ca să vezi exact ce ai îndeplinit atunci!
+            <strong>{formatFullDateRo(selectedDate)}</strong> este în viitor. Poți completa doar ziua de azi sau zile din trecut!
           </div>
         )}
       </div>

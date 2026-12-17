@@ -50,6 +50,8 @@ export const LibraryModule: React.FC = () => {
     state,
     city,
     todayISO,
+    activeDate,
+    isEditingPastDate,
     addBook,
     updateBook,
     deleteBook,
@@ -190,7 +192,7 @@ export const LibraryModule: React.FC = () => {
     logReadingSession({
       bookId: book.id,
       bookTitle: book.title,
-      date: todayISO,
+      date: activeDate,
       pagesRead,
       durationMin: minutesRead,
       note: sessionNote.trim() || undefined,
@@ -303,7 +305,7 @@ export const LibraryModule: React.FC = () => {
                 onSaveSession={(payload) =>
                   logReadingSession({
                     ...payload,
-                    date: todayISO,
+                    date: activeDate,
                   })
                 }
               />
@@ -314,7 +316,11 @@ export const LibraryModule: React.FC = () => {
                 className="flex w-full items-center justify-center gap-1 rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] py-1.5 text-[11px] font-bold text-[#5C4E42] hover:bg-[#E5D9C2]"
               >
                 <ScrollText className="h-3.5 w-3.5 text-[#446072]" />
-                {showManualLog ? 'Ascunde introducerea manuală' : 'Sau înregistrează manual o sesiune anterioară'}
+                {showManualLog
+                  ? 'Ascunde introducerea manuală'
+                  : isEditingPastDate
+                    ? `Înregistrează manual pagini citite pe ${activeDate}`
+                    : 'Sau înregistrează manual o sesiune anterioară'}
               </button>
 
               {showManualLog && (

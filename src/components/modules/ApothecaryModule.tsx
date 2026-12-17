@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -35,9 +35,11 @@ const SAFE_MEAL_SWAPS = [
 export const ApothecaryModule: React.FC = () => {
   const {
     state,
-    todayISO,
-    todayLog,
+    activeDate,
+    activeLog,
+    isEditingPastDate,
     addWater,
+    setWaterMl,
     toggleGregerItem,
     toggleMealCompleted,
     toggleShoppingItem,
@@ -48,23 +50,29 @@ export const ApothecaryModule: React.FC = () => {
   } = useCronica();
 
   const [tab, setTab] = useState<'menu' | 'greger' | 'shopping' | 'ldl'>('menu');
-  const todayDow = getDayOfWeekRo(todayISO);
-  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(todayDow);
+  const activeDow = getDayOfWeekRo(activeDate);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(activeDow);
   const [swappingMealId, setSwappingMealId] = useState<string | null>(null);
   const [customMealDraft, setCustomMealDraft] = useState('');
+
+  // Keep Menu day-of-week tab synced whenever user jumps between Today and a past date!
+  useEffect(() => {
+    setSelectedDayIdx(activeDow);
+  }, [activeDow, activeDate]);
 
   const mealOverrides = state.profile.customMealOverrides || {};
 
   // Smart Hydration Pacer (concise 1-line hint)
   const hydrationPaceHint = useMemo(() => {
-    const remainingMl = Math.max(0, 2750 - todayLog.waterMl);
+    const remainingMl = Math.max(0, 2750 - activeLog.waterMl);
     if (remainingMl === 0) return 'Țintă atinsă ✓';
+    if (isEditingPastDate) return `Completare ${activeDate}`;
     const now = new Date();
     const minutesLeftUntil20 = Math.max(30, (20 - now.getHours()) * 60 - now.getMinutes());
     const glasses = Math.ceil(remainingMl / 250);
     const everyMin = Math.max(15, Math.min(90, Math.round(minutesLeftUntil20 / glasses)));
     return `~1 pahar la ${everyMin} min`;
-  }, [todayLog.waterMl]);
+  }, [activeLog.waterMl, isEditingPastDate, activeDate]);
 
   // Which meal index (0..3) is up next right now based on current hour!
   const currentMealSlotIdx = useMemo(() => {
@@ -96,7 +104,7 @@ export const ApothecaryModule: React.FC = () => {
     [selectedDayIdx]
   );
 
-  const waterPct = Math.min(100, Math.round((todayLog.waterMl / 2750) * 100));
+  const waterPct = Math.min(100, Math.round((activeLog.waterMl / 2750) * 100));
   const lipidHistory = useMemo(
     () => state.measurements.filter((m) => m.ldlCholesterol || m.totalCholesterol),
     [state.measurements]
@@ -106,7 +114,7 @@ export const ApothecaryModule: React.FC = () => {
     e.preventDefault();
     if (!ldlVal && !totalCholVal) return;
     addMeasurement({
-      date: todayISO,
+      date: activeDate,
       ldlCholesterol: ldlVal ? Number(ldlVal) : undefined,
       totalCholesterol: totalCholVal ? Number(totalCholVal) : undefined,
       hdlCholesterol: hdlVal ? Number(hdlVal) : undefined,
@@ -128,7 +136,7 @@ export const ApothecaryModule: React.FC = () => {
           <div className="flex items-center gap-2">
             <Droplets className="h-4 w-4 text-[#3A6F8F]" />
             <span className="text-xs font-extrabold text-[#1F3A47] tabular-nums">
-              {(todayLog.waterMl / 1000).toFixed(2)} / 2.75 L
+              {(activeLog.waterMl / 1000).toFixed(2)} / 2.75 L
             </span>
             <span className="text-[10.5px] font-medium text-[#456370]">· {hydrationPaceHint}</span>
           </div>
@@ -143,11 +151,11 @@ export const ApothecaryModule: React.FC = () => {
           />
         </div>
         <div className="mt-2 flex items-center gap-1.5">
-          {[250, 500, 750].map((ml) => (
+          {[250, 500].map((ml) => (
             <button
               key={ml}
               type="button"
-              onClick={() => addWater(ml, todayISO)}
+              onClick={() => addWater(ml, activeDate)}
               className="flex-1 rounded-xl bg-[#2E627C] py-1.5 text-[11px] font-bold text-white transition hover:bg-[#234E63] active:scale-95"
             >
               +{ml} ml
@@ -155,7 +163,15 @@ export const ApothecaryModule: React.FC = () => {
           ))}
           <button
             type="button"
-            onClick={() => addWater(-250, todayISO)}
+            onClick={() => setWaterMl(activeLog.waterMl < 2000 ? 2000 : 2750, activeDate)}
+            className="flex-1 rounded-xl border border-[#3A6F8F]/45 bg-[#DDF0F6] py-1.5 text-[11px] font-extrabold text-[#1F4E66] transition hover:bg-[#CDE6EF] active:scale-95"
+            title="Setează rapid 2 L sau 2.75 L"
+          >
+            {activeLog.waterMl < 2000 ? 'Set 2 L' : 'Set 2.75 L'}
+          </button>
+          <button
+            type="button"
+            onClick={() => addWater(-250, activeDate)}
             className="rounded-xl border border-[#B8CDD6] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#456370]"
           >
             -250
@@ -200,7 +216,7 @@ export const ApothecaryModule: React.FC = () => {
                 }`}
               >
                 {d.dayName.slice(0, 3)}
-                {d.dayIndex === todayDow ? ' •' : ''}
+                {d.dayIndex === activeDow ? ' •' : ''}
               </button>
             ))}
           </div>
@@ -220,9 +236,9 @@ export const ApothecaryModule: React.FC = () => {
 
           <div className="space-y-2">
             {dayPlan.meals.map((meal, mealIdx) => {
-              const isTodayView = selectedDayIdx === todayDow;
-              const checked = isTodayView && todayLog.mealsCompleted.includes(meal.id);
-              const isNextNow = isTodayView && !checked && mealIdx === currentMealSlotIdx;
+              const isActiveDayView = selectedDayIdx === activeDow;
+              const checked = isActiveDayView && activeLog.mealsCompleted.includes(meal.id);
+              const isNextNow = !isEditingPastDate && isActiveDayView && !checked && mealIdx === currentMealSlotIdx;
               const displayDesc = mealOverrides[meal.id] || meal.description;
               const isCustomized = Boolean(mealOverrides[meal.id]);
               const isSwapping = swappingMealId === meal.id;
@@ -241,10 +257,10 @@ export const ApothecaryModule: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => isTodayView && toggleMealCompleted(meal.id, todayISO)}
+                      onClick={() => isActiveDayView && toggleMealCompleted(meal.id, activeDate)}
                       className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
-                      {isTodayView && (
+                      {isActiveDayView && (
                         <div
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                             checked ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A] bg-white'
@@ -351,17 +367,18 @@ export const ApothecaryModule: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between px-1">
               <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#355E43]">
-                <Leaf className="mr-1 inline h-3.5 w-3.5" /> Elemente Greger Sigure Azi ({todayLog.gregerItems.length}/
+                <Leaf className="mr-1 inline h-3.5 w-3.5" /> Elemente Greger Sigure{' '}
+                {isEditingPastDate ? `(${activeDate})` : 'Azi'} ({activeLog.gregerItems.length}/
                 {GREGER_DAILY_SAFE_ITEMS.length})
               </h4>
             </div>
             {GREGER_DAILY_SAFE_ITEMS.map((item) => {
-              const checked = todayLog.gregerItems.includes(item.id);
+              const checked = activeLog.gregerItems.includes(item.id);
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => toggleGregerItem(item.id, todayISO)}
+                  onClick={() => toggleGregerItem(item.id, activeDate)}
                   className={`flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition ${
                     checked ? 'border-[#355E43] bg-[#E3ECDF]' : 'border-[#D8CAB0] bg-[#FAF6EC]'
                   }`}

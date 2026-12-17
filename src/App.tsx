@@ -16,6 +16,7 @@ import {
   Leaf,
   MoreHorizontal,
   Mountain,
+  RotateCcw,
   ScrollText,
   Settings,
   Sparkles,
@@ -62,6 +63,7 @@ import { LiveClockPill } from './components/LiveClockPill';
 import { RemindersModal } from './components/RemindersModal';
 import { ReminderBanner } from './components/ReminderBanner';
 import { PlayerLevelModal } from './components/PlayerLevelModal';
+import { formatCompactDateRo } from './components/ActiveDateBar';
 import type { ChronicleTabId } from './components/modules/ChronicleModule';
 import type { VillagerSpeech } from './engine/villagerDialogueEngine';
 
@@ -85,6 +87,9 @@ const CronicaWorkspace: React.FC = () => {
     loaded,
     todayISO,
     todayLog,
+    activeDate,
+    isEditingPastDate,
+    resetToToday,
     updateProfile,
   } = useCronica();
 
@@ -517,6 +522,24 @@ const CronicaWorkspace: React.FC = () => {
               )}
             </div>
           </div>
+
+          {/* Unmistakable Amber Pill when user left a past day selected (1-tap snap back to real Today!) */}
+          {isEditingPastDate && (
+            <div className="pointer-events-none fixed left-2 top-[6.6rem] z-30 sm:left-2.5 sm:top-[7.2rem] landscape:bottom-14 landscape:left-[4.5rem] landscape:top-auto">
+              <button
+                type="button"
+                onClick={resetToToday}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-2xl border border-[#F5D084] bg-[#4A300C]/95 px-2.5 py-1.5 text-[11px] font-extrabold text-[#FFF1CF] shadow-lg backdrop-blur-xs transition hover:bg-[#5E3E11] active:scale-95"
+                title="Ești în modul de editare zi trecută. Apasă ca să revii la ziua reală de azi."
+              >
+                <History className="h-3.5 w-3.5 text-[#F5D084]" />
+                <span>Editezi: {formatCompactDateRo(activeDate, todayISO)}</span>
+                <span className="ml-0.5 inline-flex items-center gap-0.5 rounded-lg bg-[#F5D084] px-1.5 py-0.5 text-[9.5px] font-black text-[#1E1409]">
+                  <RotateCcw className="h-2.5 w-2.5" /> Azi
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* Portrait Bottom-Left Strip: Standalone Player Level (Lv 1–100) + Live Clock (zero top-bar crowding!) */}
           <div className="pointer-events-none fixed bottom-[5.15rem] left-2.5 z-20 flex items-center gap-1.5 sm:hidden landscape:hidden">
