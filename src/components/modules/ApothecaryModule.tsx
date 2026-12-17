@@ -55,15 +55,15 @@ export const ApothecaryModule: React.FC = () => {
 
   const mealOverrides = state.profile.customMealOverrides || {};
 
-  // Smart Hydration Pacer (until 20:00)
+  // Smart Hydration Pacer (concise 1-line hint)
   const hydrationPaceHint = useMemo(() => {
     const remainingMl = Math.max(0, 2750 - todayLog.waterMl);
-    if (remainingMl === 0) return 'Țintă atinsă! Tranzit & fibre solubile optim hidratate ✓';
+    if (remainingMl === 0) return 'Țintă atinsă ✓';
     const now = new Date();
     const minutesLeftUntil20 = Math.max(30, (20 - now.getHours()) * 60 - now.getMinutes());
     const glasses = Math.ceil(remainingMl / 250);
     const everyMin = Math.max(15, Math.min(90, Math.round(minutesLeftUntil20 / glasses)));
-    return `Ritm recomandat: mai ai ${(remainingMl / 1000).toFixed(2)} L (~${glasses} pahare · 1 pahar la ${everyMin} min până la 20:00).`;
+    return `~1 pahar la ${everyMin} min`;
   }, [todayLog.waterMl]);
 
   // Which meal index (0..3) is up next right now based on current hour!
@@ -121,38 +121,34 @@ export const ApothecaryModule: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Hydration Vessel Hero */}
-      <div className="rounded-2xl border border-[#C6D5DB] bg-gradient-to-br from-[#EDF5F7] to-[#E3EFEA] p-3.5">
+    <div className="space-y-3">
+      {/* Compact Hydration Bar */}
+      <div className="rounded-2xl border border-[#C6D5DB] bg-gradient-to-br from-[#EDF5F7] to-[#E3EFEA] p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3A6F8F] text-white">
-              <Droplets className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-bold text-[#1F3A47] tabular-nums">
-                {(todayLog.waterMl / 1000).toFixed(2)} L / 2.75 L azi
-              </div>
-              <div className="text-[11px] text-[#456370]">{hydrationPaceHint}</div>
-            </div>
+            <Droplets className="h-4 w-4 text-[#3A6F8F]" />
+            <span className="text-xs font-extrabold text-[#1F3A47] tabular-nums">
+              {(todayLog.waterMl / 1000).toFixed(2)} / 2.75 L
+            </span>
+            <span className="text-[10.5px] font-medium text-[#456370]">· {hydrationPaceHint}</span>
           </div>
-          <span className="rounded-full bg-[#3A6F8F]/15 px-2.5 py-1 text-xs font-bold text-[#25526B] tabular-nums">
+          <span className="rounded-full bg-[#3A6F8F]/15 px-2 py-0.5 text-[10.5px] font-bold text-[#25526B] tabular-nums">
             {waterPct}%
           </span>
         </div>
-        <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-[#CCE0E6]">
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#CCE0E6]">
           <div
             style={{ width: `${waterPct}%` }}
             className="h-full rounded-full bg-gradient-to-r from-[#4A89AA] to-[#2F6A87] transition-all duration-300"
           />
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex items-center gap-1.5">
           {[250, 500, 750].map((ml) => (
             <button
               key={ml}
               type="button"
               onClick={() => addWater(ml, todayISO)}
-              className="rounded-xl bg-[#2E627C] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#234E63] active:scale-95"
+              className="flex-1 rounded-xl bg-[#2E627C] py-1.5 text-[11px] font-bold text-white transition hover:bg-[#234E63] active:scale-95"
             >
               +{ml} ml
             </button>
@@ -160,26 +156,26 @@ export const ApothecaryModule: React.FC = () => {
           <button
             type="button"
             onClick={() => addWater(-250, todayISO)}
-            className="rounded-xl border border-[#B8CDD6] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#456370]"
+            className="rounded-xl border border-[#B8CDD6] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#456370]"
           >
-            -250 ml
+            -250
           </button>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#E6DAC4] p-1">
+      {/* Crisp 1-Word Tabs */}
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
-          { id: 'menu', label: 'Meniu 7 Zile' },
-          { id: 'greger', label: 'Greger & Safe' },
-          { id: 'shopping', label: 'Cumpărături' },
-          { id: 'ldl', label: 'Analize LDL' },
+          { id: 'menu', label: 'Meniu' },
+          { id: 'greger', label: 'Greger' },
+          { id: 'shopping', label: 'Listă' },
+          { id: 'ldl', label: 'LDL' },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as typeof tab)}
-            className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
+            className={`rounded-lg px-2 py-2 text-[11px] font-bold transition ${
               tab === t.id ? 'bg-[#2C241E] text-[#F6ECE0]' : 'text-[#5C4E42] hover:bg-[#DDD0B6]'
             }`}
           >

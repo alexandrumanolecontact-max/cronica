@@ -186,38 +186,95 @@ export const ChronicleModule: React.FC<{ initialTab?: ChronicleTabId }> = ({ ini
   const unlockedCount = city.achievements.filter((a) => a.unlocked).length;
   const weightDelta = Number((city.stats.latestWeightKg - state.profile.startingWeightKg).toFixed(1));
 
+  // Group all 12 Archive views into 4 clean, zero-scroll Pillars
+  type ChroniclePillar = 'stats_group' | 'calendar_group' | 'story_group' | 'taverna_group';
+  const PILLAR_SUBTABS: Record<
+    ChroniclePillar,
+    { id: ChronicleTabId; label: string }[]
+  > = {
+    stats_group: [
+      { id: 'stats', label: 'RPG & Grafice' },
+      { id: 'insights', label: 'Insights' },
+      { id: 'measurements', label: 'Corp' },
+      { id: 'roadmap', label: '6 Luni' },
+    ],
+    calendar_group: [
+      { id: 'timemachine', label: 'Pe Zile' },
+      { id: 'timeline', label: 'Jurnal Foto' },
+      { id: 'worldmap', label: 'Harta Lumii' },
+    ],
+    story_group: [
+      { id: 'chronicler', label: 'Cronicar' },
+      { id: 'wrapped', label: 'Wrapped' },
+      {
+        id: 'capsules',
+        label: readyCapsulesCount > 0 ? `Capsule (${readyCapsulesCount}!)` : 'Capsule',
+      },
+      { id: 'monuments', label: `Trofee (${unlockedCount})` },
+    ],
+    taverna_group: [{ id: 'taverna', label: 'Tavernă' }],
+  };
+
+  const activePillar: ChroniclePillar =
+    tab === 'timemachine' || tab === 'timeline' || tab === 'worldmap'
+      ? 'calendar_group'
+      : tab === 'chronicler' || tab === 'wrapped' || tab === 'capsules' || tab === 'monuments'
+        ? 'story_group'
+        : tab === 'taverna'
+          ? 'taverna_group'
+          : 'stats_group';
+
+  const currentSubtabs = PILLAR_SUBTABS[activePillar];
+
   return (
-    <div className="space-y-4">
-      {/* Sub-Tabs — Scrollable Archive Navigation */}
-      <div className="flex gap-1.5 overflow-x-auto rounded-xl bg-[#E6DAC4] p-1">
-        {[
-          { id: 'stats', label: 'Statistici' },
-          { id: 'timemachine', label: 'Calendar' },
-          { id: 'chronicler', label: 'Cronicar' },
-          {
-            id: 'capsules',
-            label: readyCapsulesCount > 0 ? `Capsule (${readyCapsulesCount}!)` : 'Capsule',
-          },
-          { id: 'taverna', label: 'Tavernă' },
-          { id: 'insights', label: 'Insights' },
-          { id: 'worldmap', label: 'Harta Lumii' },
-          { id: 'wrapped', label: 'Wrapped PNG' },
-          { id: 'timeline', label: 'Jurnal Foto' },
-          { id: 'measurements', label: 'Corp' },
-          { id: 'monuments', label: `Trofee (${unlockedCount})` },
-          { id: 'roadmap', label: '6 Luni' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id as ChronicleTabId)}
-            className={`shrink-0 rounded-lg px-2.5 py-2 text-[11px] font-bold transition ${
-              tab === t.id ? 'bg-[#2C241E] text-[#F6ECE0] shadow-xs' : 'text-[#5C4E42] hover:bg-[#DDD0B6]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div className="space-y-3">
+      {/* 4 Clean Primary Pillars (zero horizontal scroll hunting!) */}
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#E6DAC4] p-1">
+          {[
+            { pillar: 'stats_group' as ChroniclePillar, firstTab: 'stats' as ChronicleTabId, label: 'Statistici' },
+            { pillar: 'calendar_group' as ChroniclePillar, firstTab: 'timemachine' as ChronicleTabId, label: 'Calendar' },
+            {
+              pillar: 'story_group' as ChroniclePillar,
+              firstTab: 'chronicler' as ChronicleTabId,
+              label: readyCapsulesCount > 0 ? `Cronică •` : 'Cronică',
+            },
+            { pillar: 'taverna_group' as ChroniclePillar, firstTab: 'taverna' as ChronicleTabId, label: 'Tavernă' },
+          ].map((p) => (
+            <button
+              key={p.pillar}
+              type="button"
+              onClick={() => setTab(p.firstTab)}
+              className={`rounded-lg px-1.5 py-2 text-[11px] font-bold transition ${
+                activePillar === p.pillar
+                  ? 'bg-[#2C241E] text-[#F6ECE0] shadow-xs'
+                  : 'text-[#5C4E42] hover:bg-[#DDD0B6]'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Clean Secondary Pill Row (only when pillar has >1 sub-view) */}
+        {currentSubtabs.length > 1 && (
+          <div className="flex flex-wrap gap-1.5 px-0.5">
+            {currentSubtabs.map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setTab(st.id)}
+                className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${
+                  tab === st.id
+                    ? 'bg-[#355E43] text-white shadow-xs'
+                    : 'border border-[#D8CAB0] bg-[#FAF6EC] text-[#5C4E42] hover:bg-[#EFE7D6]'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* v7.0 RPG QUANTIFIED-SELF STATISTICS & CHARTS CENTER */}

@@ -38,8 +38,9 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
     togglePrepChecklist,
   } = useCronica();
 
-  const [activeTab, setActiveTab] = useState<'checklist' | 'campaigns' | 'challenge' | 'orar' | 'pregatire'>('checklist');
+  const [activeTab, setActiveTab] = useState<'checklist' | 'campaigns' | 'challenge' | 'orar'>('checklist');
   const [selectedDate, setSelectedDate] = useState(todayISO);
+  const [showPrepChecklist, setShowPrepChecklist] = useState(false);
 
   // 5-Minute Anti-Inertia Starter Timer ("N-am chef? Doar 5 minute!")
   const [fiveMinLeft, setFiveMinLeft] = useState(0);
@@ -162,15 +163,14 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
   const prepDoneCount = PREP_CHECKLIST_ITEMS.filter((p) => state.profile.prepChecklist[p.id]).length;
 
   return (
-    <div className="space-y-4">
-      {/* Citadel Sub-Navigation */}
-      <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#E6DAC4] p-1">
+    <div className="space-y-3">
+      {/* Clean 4-Tab Citadel Navigation */}
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
-          { id: 'checklist', label: 'Azi (11)' },
+          { id: 'checklist', label: 'Azi' },
           { id: 'campaigns', label: 'Campanii' },
           { id: 'challenge', label: '30 Zile' },
           { id: 'orar', label: 'Orar' },
-          { id: 'pregatire', label: `Start` },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -190,98 +190,83 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
       {activeTab === 'campaigns' && <CampaignsView />}
 
       {activeTab === 'checklist' && (
-        <div className="space-y-3.5">
-          {/* ACTIVE "CE FAC CHIAR ACUM?" COACH + 5-MINUTE ANTI-INERTIA STARTER */}
+        <div className="space-y-3">
+          {/* COMPACT 1-LINE ACTION COACH + 5M ANTI-INERTIA TIMER */}
           {selectedDate === todayISO && (
-            <div className="rounded-2xl border-2 border-[#C8AE82] bg-gradient-to-br from-[#2B2016] via-[#34261B] to-[#231B14] p-3.5 text-[#F6ECE0] shadow-md">
+            <div className="rounded-2xl border border-[#C8AE82]/70 bg-gradient-to-r from-[#2B2016] to-[#231B14] px-3 py-2.5 text-[#F6ECE0] shadow-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F2CA7A]">
-                  <Zap className="h-3.5 w-3.5" /> Ce faci chiar acum
-                </span>
-                <span className="text-[10px] font-semibold text-[#CBB89E]">Antrenor Live</span>
-              </div>
-              <h4 className="mt-1 font-display text-sm font-bold text-[#FFF6E6]">
-                {liveCoachRecommendation.title}
-              </h4>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#E5D7C2]">
-                {liveCoachRecommendation.detail}
-              </p>
-
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {onNavigateBuilding && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateBuilding(liveCoachRecommendation.target)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#D8A754] px-3 py-2 text-xs font-extrabold text-[#1E150D] transition hover:bg-[#E5B869]"
-                  >
-                    {liveCoachRecommendation.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
-
-                {fiveMinLeft > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setFiveMinLeft(0)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#355E43] px-3 py-2 text-xs font-bold text-white tabular-nums"
-                  >
-                    <Clock className="h-3.5 w-3.5 animate-pulse" />
-                    {Math.floor(fiveMinLeft / 60)}:{String(fiveMinLeft % 60).padStart(2, '0')} · Oprește
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFiveMinDone(false);
-                      setFiveMinLeft(5 * 60);
-                      playGentleChime('step');
-                    }}
-                    className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-[#FFF4DE] hover:bg-white/20"
-                    title="Regula celor 5 minute: învinge inerția!"
-                  >
-                    <Play className="h-3 w-3 fill-current" /> N-am chef (5m)
-                  </button>
-                )}
+                <div className="flex min-w-0 items-center gap-2">
+                  <Zap className="h-4 w-4 shrink-0 text-[#F2CA7A]" />
+                  <span className="truncate text-xs font-bold text-[#FFF6E6]">{liveCoachRecommendation.title}</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {onNavigateBuilding && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateBuilding(liveCoachRecommendation.target)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#D8A754] px-2.5 py-1.5 text-[11px] font-extrabold text-[#1E150D] transition hover:bg-[#E5B869]"
+                    >
+                      Start <ArrowRight className="h-3 w-3" />
+                    </button>
+                  )}
+                  {fiveMinLeft > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setFiveMinLeft(0)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#355E43] px-2 py-1.5 text-[11px] font-bold text-white tabular-nums"
+                    >
+                      <Clock className="h-3 w-3 animate-pulse" />
+                      {Math.floor(fiveMinLeft / 60)}:{String(fiveMinLeft % 60).padStart(2, '0')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFiveMinDone(false);
+                        setFiveMinLeft(5 * 60);
+                        playGentleChime('step');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1.5 text-[11px] font-bold text-[#FFF4DE] hover:bg-white/20"
+                      title="Regula celor 5 minute"
+                    >
+                      <Play className="h-2.5 w-2.5 fill-current" /> 5m
+                    </button>
+                  )}
+                </div>
               </div>
 
               {(fiveMinLeft > 0 || fiveMinDone) && (
-                <div className="mt-2 rounded-xl bg-black/30 px-3 py-2 text-[11px] text-[#E9DBC5]">
+                <div className="mt-2 rounded-xl bg-black/30 px-2.5 py-1.5 text-[11px] text-[#E9DBC5]">
                   {fiveMinDone ? (
-                    <strong className="text-[#8CE0B3]">
-                      ✓ Ai trecut pragul de 5 minute! Inerția a dispărut — continuă cât simți sau oprește-te mândru!
-                    </strong>
+                    <strong className="text-[#8CE0B3]">✓ 5 minute gata! Continuă cât simți.</strong>
                   ) : (
-                    <span>
-                      <strong>Micro-misiune (5 min):</strong> {liveCoachRecommendation.microTask}
-                    </span>
+                    <span>{liveCoachRecommendation.microTask}</span>
                   )}
                 </div>
               )}
             </div>
           )}
 
-          {/* Date Selector & Plan A/B Switch */}
-          <div className="rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+          {/* COMPACT DATE, PLAN A/B, PROGRESS & WATER STRIP */}
+          <div className="space-y-2.5 rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setSelectedDate((d) => addDaysISO(d, -1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D4C4A6] bg-[#F7F2E7] text-[#3E3228] hover:bg-[#E7DBC5]"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#D4C4A6] bg-[#F7F2E7] text-[#3E3228] hover:bg-[#E7DBC5]"
                   aria-label="Ziua anterioară"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <div className="px-2 text-center">
-                  <div className="text-xs font-bold text-[#2C241E] tabular-nums">
-                    {selectedDate === todayISO ? 'Astăzi' : selectedDate}
-                  </div>
-                  <div className="text-[10px] text-[#6B5B4D] tabular-nums">{selectedDate}</div>
-                </div>
+                <span className="px-1.5 text-xs font-bold text-[#2C241E] tabular-nums">
+                  {selectedDate === todayISO ? 'Astăzi' : selectedDate}
+                </span>
                 <button
                   type="button"
                   onClick={() => setSelectedDate((d) => addDaysISO(d, 1))}
                   disabled={selectedDate >= todayISO}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D4C4A6] bg-[#F7F2E7] text-[#3E3228] hover:bg-[#E7DBC5] disabled:opacity-40"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#D4C4A6] bg-[#F7F2E7] text-[#3E3228] hover:bg-[#E7DBC5] disabled:opacity-40"
                   aria-label="Ziua următoare"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -289,14 +274,12 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
               </div>
 
               {/* Plan A / Plan B Toggle */}
-              <div className="flex items-center rounded-xl border border-[#D4C4A6] bg-[#F7F2E7] p-0.5 text-xs">
+              <div className="flex items-center rounded-xl border border-[#D4C4A6] bg-[#F7F2E7] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setPlanMode('A', selectedDate)}
-                  className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
-                    log.planMode === 'A'
-                      ? 'bg-[#355E43] text-[#F6F1E5]'
-                      : 'text-[#5C4E42] hover:text-[#2C241E]'
+                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                    log.planMode === 'A' ? 'bg-[#355E43] text-[#F6F1E5]' : 'text-[#5C4E42]'
                   }`}
                 >
                   Plan A
@@ -304,75 +287,63 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
                 <button
                   type="button"
                   onClick={() => setPlanMode('B', selectedDate)}
-                  className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
-                    log.planMode === 'B'
-                      ? 'bg-[#A97A38] text-[#FFF9EE]'
-                      : 'text-[#5C4E42] hover:text-[#2C241E]'
+                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                    log.planMode === 'B' ? 'bg-[#A97A38] text-[#FFF9EE]' : 'text-[#5C4E42]'
                   }`}
                 >
-                  Plan B (Zi grea)
+                  Plan B
                 </button>
               </div>
             </div>
 
-            {log.planMode === 'B' && (
-              <p className="mt-2.5 rounded-xl bg-[#E8D8BC]/80 px-3 py-2 text-xs leading-relaxed text-[#4E3C26]">
-                <strong>Regula Planului B activă:</strong> Într-o zi ruptă de oboseală nu rupi lanțul. Fă minimul
-                (15 min spate + 20 min mers, 2 pagini citite, 20 min Deep Work) — bifează 3+ obiceiuri și ziua e câștigată!
-              </p>
-            )}
-
-            {/* Daily Completion Progress Bar */}
-            <div className="mt-3 flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#3C3026]">
-                Progres zilnic: <strong className="tabular-nums">{completedCount} / 11</strong> obiceiuri
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  dayOk ? 'bg-[#355E43] text-[#F4EFE4]' : 'bg-[#DFD2BA] text-[#5C4E42]'
-                }`}
-              >
-                {dayOk ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Zi reușită!
-                  </>
-                ) : (
-                  `Minim ${targetMin} pt. streak`
-                )}
-              </span>
-            </div>
-            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#DDD0B6]">
-              <div
-                style={{ width: `${Math.round((completedCount / 11) * 100)}%` }}
-                className={`h-full rounded-full transition-all duration-300 ${
-                  dayOk ? 'bg-[#355E43]' : 'bg-[#B67E36]'
-                }`}
-              />
+            {/* Slim Daily Progress + Quick Water in one glance */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-[#3C3026] tabular-nums">
+                  {completedCount}/11 obiceiuri
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    dayOk ? 'bg-[#355E43] text-[#F4EFE4]' : 'bg-[#DFD2BA] text-[#5C4E42]'
+                  }`}
+                >
+                  {dayOk ? (
+                    <>
+                      <CheckCircle2 className="h-3 w-3" /> Zi reușită
+                    </>
+                  ) : (
+                    `Minim ${targetMin} pt. streak`
+                  )}
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-[#DDD0B6]">
+                <div
+                  style={{ width: `${Math.round((completedCount / 11) * 100)}%` }}
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    dayOk ? 'bg-[#355E43]' : 'bg-[#B67E36]'
+                  }`}
+                />
+              </div>
             </div>
 
-            {/* Quick Hydration Tap Bar */}
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#CFC1A4] bg-[#F7F2E7] px-3 py-2">
-              <div className="flex items-center gap-2">
+            {/* 1-Line Quick Water Row */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#CFC1A4] bg-[#F7F2E7] px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#2C241E] tabular-nums">
                 <Droplets className="h-4 w-4 text-[#3A6F8F]" />
-                <div>
-                  <div className="text-xs font-bold text-[#2C241E] tabular-nums">
-                    Apă: {(log.waterMl / 1000).toFixed(2)} / 2.75 L
-                  </div>
-                  <div className="text-[10px] text-[#6B5B4D]">Esențial pt. fibre & tranzit</div>
-                </div>
+                <span>{(log.waterMl / 1000).toFixed(2)} / 2.75 L</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => addWater(250, selectedDate)}
-                  className="rounded-lg bg-[#3D6B82] px-2.5 py-1.5 text-xs font-bold text-white transition active:scale-95"
+                  className="rounded-lg bg-[#3D6B82] px-2.5 py-1 text-[11px] font-bold text-white transition active:scale-95"
                 >
                   +250 ml
                 </button>
                 <button
                   type="button"
                   onClick={() => addWater(500, selectedDate)}
-                  className="rounded-lg bg-[#2C5266] px-2.5 py-1.5 text-xs font-bold text-white transition active:scale-95"
+                  className="rounded-lg bg-[#2C5266] px-2.5 py-1 text-[11px] font-bold text-white transition active:scale-95"
                 >
                   +500 ml
                 </button>
@@ -380,62 +351,54 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
             </div>
           </div>
 
-          {/* 11 Habits Grouped by Day Segment */}
+          {/* 11 Habits — Crisp, Scannable 1-Line Rows */}
           {segments.map((seg) => {
             const list = DAILY_HABITS.filter((h) => h.segment === seg.key);
             return (
               <div key={seg.key} className="space-y-1.5">
                 <div className="flex items-center justify-between px-1">
-                  <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#5C4E42]">
+                  <h4 className="font-display text-[11px] font-bold uppercase tracking-wider text-[#5C4E42]">
                     {seg.label}
                   </h4>
-                  <span className="text-[11px] text-[#7A6A5A] tabular-nums">{seg.time}</span>
+                  <span className="text-[10px] text-[#7A6A5A] tabular-nums">{seg.time}</span>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {list.map((habit) => {
                     const checked = Boolean(log.habits[habit.id]);
-                    const resBadge =
-                      habit.resource === 'wood'
-                        ? 'Lemn'
-                        : habit.resource === 'stone'
-                          ? 'Piatră'
-                          : habit.resource === 'gold'
-                            ? 'Aur'
-                            : 'Perg.';
                     return (
                       <button
                         key={habit.id}
                         type="button"
                         onClick={() => toggleHabit(habit.id, selectedDate)}
-                        className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition active:scale-[0.99] ${
+                        className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.99] ${
                           checked
-                            ? 'border-[#355E43]/45 bg-[#E3ECDF]'
+                            ? 'border-[#355E43]/40 bg-[#E3ECDF]'
                             : 'border-[#D8CAB0] bg-[#FAF6EC] hover:border-[#B69868]'
                         }`}
                       >
                         <div
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                             checked
                               ? 'border-[#355E43] bg-[#355E43] text-white'
                               : 'border-[#B6A58A] bg-white'
                           }`}
                         >
-                          {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                          {checked && <Check className="h-3 w-3 stroke-[3]" />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div
-                            className={`text-sm font-medium leading-snug ${
-                              checked ? 'text-[#264631] line-through opacity-85' : 'text-[#2C241E]'
+                            className={`text-[13px] font-semibold leading-tight ${
+                              checked ? 'text-[#264631] line-through opacity-75' : 'text-[#2C241E]'
                             }`}
                           >
-                            {habit.order}. {habit.title}
+                            {habit.shortTitle}
                           </div>
                           {log.planMode === 'B' && (
-                            <div className="mt-0.5 text-[11px] font-medium text-[#8C6126]">{habit.planB}</div>
+                            <div className="mt-0.5 text-[10.5px] font-medium text-[#8C6126]">{habit.planB}</div>
                           )}
                         </div>
-                        <span className="shrink-0 rounded-md bg-[#E8DEC8] px-1.5 py-0.5 text-[10px] font-bold text-[#6A553B] tabular-nums">
-                          +{habit.rewardAmount} {resBadge}
+                        <span className="shrink-0 text-[10px] font-bold text-[#8A755B] tabular-nums">
+                          +{habit.rewardAmount}
                         </span>
                       </button>
                     );
@@ -508,20 +471,62 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
                 </button>
               ))}
             </div>
-            <p className="mt-3 rounded-xl bg-[#EFE7D6] p-2.5 text-xs leading-relaxed text-[#524438]">
-              <strong>Regula de fier „Niciodată de două ori la rând”:</strong> Dacă intervine o urgență și ratezi o zi,
-              nu arunci challenge-ul la gunoi — revii imediat a doua zi cu Plan A sau Plan B.
-            </p>
+            <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#6B5B4D]">
+              <span>Regulă: niciodată 2 zile ratate la rând.</span>
+            </div>
+          </div>
+
+          {/* Collapsible Start / Prep Checklist inside 30 Zile */}
+          <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
+            <button
+              type="button"
+              onClick={() => setShowPrepChecklist((v) => !v)}
+              className="flex w-full items-center justify-between text-xs font-bold text-[#2C241E]"
+            >
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#A97A38]" /> Pregătire Start ({prepDoneCount}/{PREP_CHECKLIST_ITEMS.length})
+              </span>
+              <span className="text-[10px] text-[#7A6A5A]">{showPrepChecklist ? 'Ascunde' : 'Deschide'}</span>
+            </button>
+            {showPrepChecklist && (
+              <div className="mt-2.5 space-y-1.5">
+                {PREP_CHECKLIST_ITEMS.map((item) => {
+                  const done = Boolean(state.profile.prepChecklist[item.id]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => togglePrepChecklist(item.id)}
+                      className={`flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                        done
+                          ? 'border-[#355E43]/40 bg-[#E3ECDF]'
+                          : 'border-[#D8CAB0] bg-white hover:border-[#B69868]'
+                      }`}
+                    >
+                      <div
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                          done ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A] bg-white'
+                        }`}
+                      >
+                        {done && <Check className="h-3 w-3 stroke-[3]" />}
+                      </div>
+                      <span className={`font-semibold ${done ? 'text-[#264631] line-through' : 'text-[#2C241E]'}`}>
+                        {item.title}
+                      </span>
+                    </button>
+                  );
+                })}
+                <div className="pt-1 text-[10.5px] text-[#6B5B4D]">
+                  <Calendar className="mr-1 inline h-3 w-3" /> Data start: {state.profile.challengeStartDate} (modificabilă din Setări).
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {activeTab === 'orar' && (
-        <div className="space-y-2.5">
-          <div className="rounded-xl bg-[#EFE7D6] p-3 text-xs leading-relaxed text-[#4F4236]">
-            <strong>Sistem modular (Facultate 12–16h/săpt.):</strong> Două ancore fixe (dimineața & seara) și trei
-            blocuri mobile la mijlocul zilei — rezistă și când se schimbă orarul în februarie.
-          </div>
+        <div className="space-y-2">
           {MODULAR_DAY_ARCHITECTURE.map((seg) => (
             <div
               key={seg.id}
@@ -534,60 +539,14 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#2C241E]">{seg.name}</span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2 py-0.5 text-[11px] font-semibold text-[#5C4E42] tabular-nums">
+                <span className="text-xs font-bold text-[#2C241E]">{seg.name}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2 py-0.5 text-[10.5px] font-semibold text-[#5C4E42] tabular-nums">
                   <Clock className="h-3 w-3" /> {seg.timeRange}
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#5C4E42]">{seg.details}</p>
+              <p className="mt-1 text-[11px] leading-snug text-[#5C4E42]">{seg.details}</p>
             </div>
           ))}
-        </div>
-      )}
-
-      {activeTab === 'pregatire' && (
-        <div className="space-y-2.5">
-          <div className="rounded-xl border border-[#C69A52]/50 bg-[#F7EDD8] p-3 text-xs text-[#4C3A21]">
-            <div className="flex items-center gap-1.5 font-bold">
-              <Sparkles className="h-4 w-4 text-[#A97A38]" /> Checklist de pregătire înainte de Ziua 1
-            </div>
-            <p className="mt-1">
-              Pregătește mediul din seara de dinainte ca să elimini frecarea în dimineața Zilei 1 ({state.profile.challengeStartDate}).
-            </p>
-          </div>
-          {PREP_CHECKLIST_ITEMS.map((item) => {
-            const done = Boolean(state.profile.prepChecklist[item.id]);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => togglePrepChecklist(item.id)}
-                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
-                  done
-                    ? 'border-[#355E43]/45 bg-[#E3ECDF]'
-                    : 'border-[#D8CAB0] bg-[#FAF6EC] hover:border-[#B69868]'
-                }`}
-              >
-                <div
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                    done ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A] bg-white'
-                  }`}
-                >
-                  {done && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                </div>
-                <div>
-                  <div className={`text-sm font-bold ${done ? 'text-[#264631] line-through' : 'text-[#2C241E]'}`}>
-                    {item.title}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[#5C4E42]">{item.detail}</div>
-                </div>
-              </button>
-            );
-          })}
-          <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-3 text-xs text-[#5C4E42]">
-            <Calendar className="mr-1.5 inline h-3.5 w-3.5" />
-            Poți modifica data de start a challenge-ului oricând din <strong>Setări</strong> (ex. poți porni chiar azi!).
-          </div>
         </div>
       )}
     </div>

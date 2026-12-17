@@ -6,7 +6,6 @@ import {
   BookOpen,
   CalendarDays,
   Castle,
-  CheckCircle2,
   Clock,
   Coffee,
   Coins,
@@ -15,6 +14,7 @@ import {
   Hammer,
   History,
   Leaf,
+  MoreHorizontal,
   Mountain,
   ScrollText,
   Settings,
@@ -79,6 +79,7 @@ const CronicaWorkspace: React.FC = () => {
   const [selectedSecondary, setSelectedSecondary] = useState<SecondaryModuleId | null>(null);
   const [tavernaOpen, setTavernaOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   // v9.0 Smart Continuity Reminders & Daily Notifications state
   const [remindersOpen, setRemindersOpen] = useState(false);
@@ -381,94 +382,114 @@ const CronicaWorkspace: React.FC = () => {
         </div>
       </header>
 
-      {/* QUICK ACTION PILLS (Check-in Azi + Construiește + Timelapse) */}
+      {/* CLEAN 1-ROW QUICK ACTION BAR (Construiește + Calendar + Statistici + Mai multe) */}
       {!anySheetOpen && !timelapseOpen && (
-        <div className="pointer-events-none fixed left-2.5 top-[4.5rem] z-30 flex flex-wrap items-center gap-1.5 landscape:bottom-3 landscape:left-[4.5rem] landscape:top-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setBuildMode(false);
-              setSelectedBuilding('citadel');
-            }}
-            className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border-[#E5B863]/50 px-3 py-2 text-xs font-bold text-[#FFF4DE] transition hover:scale-[1.02] active:scale-95"
-          >
-            <CheckCircle2 className="h-4 w-4 text-[#82C994]" />
-            <span>Azi</span>
-            <span className="rounded-full bg-[#E5B863] px-1.5 py-0.5 text-[10px] font-extrabold text-[#21170E] tabular-nums">
-              {todayHabitsDone}/11
-            </span>
-          </button>
+        <>
+          <div className="pointer-events-none fixed left-2 top-[3.9rem] z-30 flex items-center gap-1.5 sm:left-2.5 sm:top-[4.35rem] landscape:bottom-3 landscape:left-[4.5rem] landscape:top-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                setBuildMode((v) => !v);
+              }}
+              className={`pointer-events-auto flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-bold transition hover:scale-[1.02] active:scale-95 sm:px-3 sm:py-2 sm:text-xs ${
+                buildMode
+                  ? 'border border-[#F5D692] bg-[#A97A38] text-white shadow-[0_0_20px_rgba(229,184,99,0.5)]'
+                  : 'hud-glass text-[#FFF4DE]'
+              }`}
+            >
+              <Hammer className="h-3.5 w-3.5" />
+              <span>{buildMode ? 'Ieși' : 'Construiește'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setBuildMode((v) => !v)}
-            className={`pointer-events-auto flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-bold transition hover:scale-[1.02] active:scale-95 ${
-              buildMode
-                ? 'border border-[#F5D692] bg-[#A97A38] text-white shadow-[0_0_20px_rgba(229,184,99,0.5)]'
-                : 'hud-glass text-[#FFF4DE]'
-            }`}
-          >
-            <Hammer className="h-3.5 w-3.5" />
-            <span>{buildMode ? 'Ieși Construcție' : 'Construiește'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                openChronicleTab('timemachine');
+              }}
+              className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border-[#E5B863]/40 px-2.5 py-1.5 text-[11px] font-bold text-[#FFF4DE] transition hover:scale-[1.02] active:scale-95 sm:px-3 sm:py-2 sm:text-xs"
+              title="Calendar Istoric"
+            >
+              <CalendarDays className="h-3.5 w-3.5 text-[#F2C464]" />
+              <span>Calendar</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedBuilding(null);
-              setSelectedSecondary(null);
-              setBuildMode(false);
-              setTavernaOpen(true);
-            }}
-            className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border-[#D8A754]/45 px-3 py-2 text-xs font-bold text-[#FFF4DE] transition hover:scale-[1.02] active:scale-95"
-            title="Taverna & Pavilionul de Cultură (Filme, Seriale, Localuri, Jocuri, Vacanțe)"
-          >
-            <Coffee className="h-3.5 w-3.5 text-[#F2C464]" />
-            <span>Tavernă</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                openChronicleTab('stats');
+              }}
+              className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border-[#82C994]/40 px-2.5 py-1.5 text-[11px] font-bold text-[#FFF4DE] transition hover:scale-[1.02] active:scale-95 sm:px-3 sm:py-2 sm:text-xs"
+              title="Statistici RPG & Grafice"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-[#82C994]" />
+              <span>Statistici</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => openChronicleTab('stats')}
-            className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border-[#82C994]/45 px-3 py-2 text-xs font-bold text-[#FFF4DE] transition hover:scale-[1.02] active:scale-95"
-            title="Centru Statistici RPG, Grafice Săptămânale / Lunare & Telemetrie"
-          >
-            <BarChart3 className="h-3.5 w-3.5 text-[#82C994]" />
-            <span>Statistici</span>
-          </button>
+            {/* Compact More Pill (Tavernă & Timelapse) — keeps mobile map uncluttered! */}
+            <div className="pointer-events-auto relative">
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen((v) => !v)}
+                className={`flex h-8 w-8 items-center justify-center rounded-2xl transition active:scale-95 sm:h-9 sm:w-9 ${
+                  moreMenuOpen
+                    ? 'border border-[#F5D692] bg-[#3B2E23] text-[#F5D692]'
+                    : 'hud-glass text-[#F5EAD8]'
+                }`}
+                title="Tavernă & Timelapse"
+                aria-label="Mai multe acțiuni"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
 
-          <button
-            type="button"
-            onClick={() => openChronicleTab('timemachine')}
-            className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border-[#E5B863]/45 px-3 py-2 text-xs font-bold text-[#FFF4DE] transition hover:scale-[1.02] active:scale-95"
-            title="Calendar Istoric — apasă pe orice zi ca să vezi exact ce ai îndeplinit"
-          >
-            <CalendarDays className="h-3.5 w-3.5 text-[#F2C464]" />
-            <span>Calendar</span>
-          </button>
+              {moreMenuOpen && (
+                <div className="hud-glass absolute left-0 top-10 z-40 w-40 space-y-1 rounded-2xl p-1.5 shadow-2xl landscape:bottom-11 landscape:top-auto">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setSelectedBuilding(null);
+                      setSelectedSecondary(null);
+                      setBuildMode(false);
+                      setTavernaOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-[#FFF4DE] transition hover:bg-white/10"
+                  >
+                    <Coffee className="h-3.5 w-3.5 text-[#F2C464]" />
+                    <span>Tavernă</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      openTimelapse();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-[#FFF4DE] transition hover:bg-white/10"
+                  >
+                    <History className="h-3.5 w-3.5 text-[#E5B863]" />
+                    <span>Timelapse</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={openTimelapse}
-            className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-bold text-[#F5EAD8] transition hover:scale-[1.02] active:scale-95"
-            title="Derulează vizual evoluția orașului (Ziua 1 → Azi)"
-          >
-            <History className="h-3.5 w-3.5 text-[#E5B863]" />
-            <span className="hidden sm:inline">Timelapse</span>
-          </button>
-
-          {/* Compact Live Clock & Date on narrow portrait phones */}
-          <LiveClockPill
-            compact
-            onClick={() => {
-              setSelectedSecondary(null);
-              setTavernaOpen(false);
-              setBuildMode(false);
-              setSelectedBuilding('clocktower');
-            }}
-            className="py-1.5 sm:hidden landscape:hidden"
-          />
-        </div>
+          {/* Discreet Live Clock & Date in bottom-left on narrow Portrait phones (zero clutter at top!) */}
+          <div className="pointer-events-none fixed bottom-[5.15rem] left-2.5 z-20 sm:hidden landscape:hidden">
+            <LiveClockPill
+              compact
+              onClick={() => {
+                setSelectedSecondary(null);
+                setTavernaOpen(false);
+                setBuildMode(false);
+                setSelectedBuilding('clocktower');
+              }}
+              className="pointer-events-auto py-1"
+            />
+          </div>
+        </>
       )}
 
       {/* Discreet Google-Photos-style "În ziua asta, acum..." + Ready Wax-Seal Alert */}
@@ -506,7 +527,12 @@ const CronicaWorkspace: React.FC = () => {
                 >
                   <Icon className="h-4 w-4 landscape:h-3.5 landscape:w-3.5" />
                   <span className="mt-0.5 text-[9px] font-bold tracking-tight landscape:text-[8px]">{item.short}</span>
-                  {b.progressPercent >= 75 && !active && (
+                  {item.id === 'citadel' && !active && (
+                    <span className="absolute -top-1 right-0.5 rounded-full bg-[#E5B863] px-1 text-[8px] font-extrabold leading-tight text-[#21170E] tabular-nums shadow">
+                      {todayHabitsDone}/11
+                    </span>
+                  )}
+                  {item.id !== 'citadel' && b.progressPercent >= 75 && !active && (
                     <Hammer className="absolute right-1 top-1 h-2.5 w-2.5 text-[#F2C464]" />
                   )}
                 </button>

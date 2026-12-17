@@ -67,38 +67,19 @@ export const ClocktowerModule: React.FC = () => {
   }, [state.dailyLogs]);
 
   return (
-    <div className="space-y-4">
-      {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Medie Somn</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#2C241E] tabular-nums">
-            {city.stats.avgSleepHours > 0 ? `${city.stats.avgSleepHours}h` : '—'}
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Țintă Somn</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#695A82] tabular-nums">8–9h</div>
-        </div>
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Energie Azi</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#355E43] tabular-nums">
-            {todayLog.energyScore ? `${todayLog.energyScore}/10` : '—'}
-          </div>
-        </div>
+    <div className="space-y-3">
+      {/* Compact 1-Line Sleep KPI Strip */}
+      <div className="flex items-center justify-between rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-[11px] tabular-nums">
+        <span>Medie: <strong className="text-[#2C241E]">{city.stats.avgSleepHours > 0 ? `${city.stats.avgSleepHours}h` : '—'}</strong></span>
+        <span>Țintă: <strong className="text-[#695A82]">8–9h</strong></span>
+        <span>Energie: <strong className="text-[#355E43]">{todayLog.energyScore ? `${todayLog.energyScore}/10` : '—'}</strong></span>
       </div>
 
-      {/* INTERACTIVE SLEEP LADDER & TONIGHT'S WIND-DOWN COACH */}
-      <div className="rounded-2xl border-2 border-[#695A82]/45 bg-gradient-to-br from-[#231D2D] to-[#1A1624] p-3.5 text-[#F6ECE0] shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#CBB8E6]">
-              Scara de Somn · Programul Tău de Diseară
-            </div>
-            <div className="mt-0.5 text-xs text-[#DFD4EE]">
-              Alege treapta de trezire (coboară cu 30m la fiecare 3–4 zile):
-            </div>
-          </div>
+      {/* CLEAN SLEEP LADDER CARD */}
+      <div className="rounded-2xl border border-[#695A82]/45 bg-gradient-to-br from-[#231D2D] to-[#1A1624] p-3 text-[#F6ECE0] shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#CBB8E6]">Trezire țintă</span>
+          <span className="text-[10px] text-[#BDAED4]">Somn 8h → {targetWake}</span>
         </div>
         <div className="mt-2 grid grid-cols-4 gap-1.5">
           {['07:30', '07:00', '06:30', '06:00'].map((wk) => (
@@ -121,22 +102,22 @@ export const ClocktowerModule: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px] tabular-nums">
-          <div className="rounded-xl bg-white/8 px-2.5 py-2">
-            <div className="text-[9px] uppercase text-[#BDAED4]">Ultima masă (-2.5h)</div>
-            <div className="font-display text-sm font-bold text-[#F5D692]">{sleepPlan.lastMealTime}</div>
+        <div className="mt-2.5 grid grid-cols-4 gap-1.5 text-center tabular-nums">
+          <div className="rounded-lg bg-white/8 px-1.5 py-1.5">
+            <div className="text-[8.5px] uppercase text-[#BDAED4]">Cină</div>
+            <div className="font-display text-xs font-bold text-[#F5D692]">{sleepPlan.lastMealTime}</div>
           </div>
-          <div className="rounded-xl bg-white/8 px-2.5 py-2">
-            <div className="text-[9px] uppercase text-[#BDAED4]">Telefon în altă cameră</div>
-            <div className="font-display text-sm font-bold text-[#F4B48C]">{sleepPlan.phoneAwayTime}</div>
+          <div className="rounded-lg bg-white/8 px-1.5 py-1.5">
+            <div className="text-[8.5px] uppercase text-[#BDAED4]">Telefon</div>
+            <div className="font-display text-xs font-bold text-[#F4B48C]">{sleepPlan.phoneAwayTime}</div>
           </div>
-          <div className="rounded-xl bg-white/8 px-2.5 py-2">
-            <div className="text-[9px] uppercase text-[#BDAED4]">Îngrijire + 15m Citit</div>
-            <div className="font-display text-sm font-bold text-[#9ECAE6]">{sleepPlan.readingTime}</div>
+          <div className="rounded-lg bg-white/8 px-1.5 py-1.5">
+            <div className="text-[8.5px] uppercase text-[#BDAED4]">Citit</div>
+            <div className="font-display text-xs font-bold text-[#9ECAE6]">{sleepPlan.readingTime}</div>
           </div>
-          <div className="rounded-xl bg-white/8 px-2.5 py-2">
-            <div className="text-[9px] uppercase text-[#BDAED4]">Somn (8h → {targetWake})</div>
-            <div className="font-display text-sm font-bold text-[#8CE0B3]">{sleepPlan.bedtimeTarget}</div>
+          <div className="rounded-lg bg-white/8 px-1.5 py-1.5">
+            <div className="text-[8.5px] uppercase text-[#BDAED4]">Somn</div>
+            <div className="font-display text-xs font-bold text-[#8CE0B3]">{sleepPlan.bedtimeTarget}</div>
           </div>
         </div>
       </div>

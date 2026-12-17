@@ -63,6 +63,7 @@ export const LibraryModule: React.FC = () => {
   } = useCronica();
 
   const [tab, setTab] = useState<'shelf' | 'quotes' | 'log' | 'faculty'>('shelf');
+  const [showSkillTree, setShowSkillTree] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | BookItem['status']>('all');
   const [expandedBookId, setExpandedBookId] = useState<string | null>(null);
 
@@ -234,55 +235,13 @@ export const LibraryModule: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Library Summary & Pace Strip */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Pagini Citite</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#2C241E] tabular-nums">
-            {city.stats.totalPagesRead}
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Ritm Mediu</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#446072] tabular-nums">
-            {readingPace.pagesPerDay} p/zi
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Cărți Gata</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#355E43] tabular-nums">
-            {city.stats.totalBooksFinished} / {state.books.length}
-          </div>
-        </div>
-      </div>
-
-      {/* 3-Branch Library Skill Tree */}
-      <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5C4E42]">
-          <GitBranch className="h-3.5 w-3.5 text-[#446072]" /> Skill Tree — Cunoaștere
-        </div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {librarySkills.map((sk) => (
-            <div key={sk.id} className="rounded-xl bg-[#EFE7D6] p-2 text-center">
-              <div className="truncate text-[10px] font-bold text-[#2C241E]">{sk.name}</div>
-              <div className="mt-0.5 font-display text-xs font-bold tabular-nums" style={{ color: sk.accent }}>
-                Lv {sk.lv}
-              </div>
-              <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#D9CCB4]">
-                <div style={{ width: `${Math.max(6, sk.pct)}%`, backgroundColor: sk.accent }} className="h-full rounded-full" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Tabs */}
+    <div className="space-y-3">
+      {/* Crisp 4-Tab Navigation First */}
       <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
-          { id: 'shelf', label: 'Goodreads' },
-          { id: 'quotes', label: `Citate (${allQuotesAndNotes.length})` },
-          { id: 'log', label: `Sesiuni (${state.readingSessions.length})` },
+          { id: 'shelf', label: 'Cărți' },
+          { id: 'quotes', label: 'Citate' },
+          { id: 'log', label: 'Sesiuni' },
           { id: 'faculty', label: 'Facultate' },
         ].map((t) => (
           <button
@@ -296,6 +255,40 @@ export const LibraryModule: React.FC = () => {
             {t.label}
           </button>
         ))}
+      </div>
+
+      {/* Compact 1-Line KPI Strip + Collapsible Skill Tree */}
+      <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2">
+        <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+          <div className="flex items-center gap-3 text-[#4E4136]">
+            <span><strong className="text-[#2C241E]">{city.stats.totalPagesRead}</strong> pag</span>
+            <span><strong className="text-[#446072]">{readingPace.pagesPerDay}</strong> p/zi</span>
+            <span><strong className="text-[#355E43]">{city.stats.totalBooksFinished}/{state.books.length}</strong> cărți</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowSkillTree((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6EC] px-2 py-0.5 text-[10px] font-bold text-[#446072]"
+          >
+            <GitBranch className="h-3 w-3" /> Skill
+          </button>
+        </div>
+
+        {showSkillTree && (
+          <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-[#DFD2BA] pt-2">
+            {librarySkills.map((sk) => (
+              <div key={sk.id} className="rounded-lg bg-[#FAF6EC] p-2 text-center">
+                <div className="truncate text-[10px] font-bold text-[#2C241E]">{sk.name}</div>
+                <div className="mt-0.5 font-display text-xs font-bold tabular-nums" style={{ color: sk.accent }}>
+                  Lv {sk.lv}
+                </div>
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#D9CCB4]">
+                  <div style={{ width: `${Math.max(6, sk.pct)}%`, backgroundColor: sk.accent }} className="h-full rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {tab === 'shelf' && (

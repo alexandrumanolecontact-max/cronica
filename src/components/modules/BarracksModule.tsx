@@ -255,43 +255,21 @@ export const BarracksModule: React.FC = () => {
   }, [state.workouts]);
 
   return (
-    <div className="space-y-4">
-      {/* Return to Tennis & Key Physical Stats Banner */}
-      <div className="rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="flex items-center gap-1.5 font-bold text-[#2C241E]">
-            <ShieldCheck className="h-4 w-4 text-[#355E43]" /> Revenire la Tenis (Protecție Rotulă)
-          </span>
-          <span className="font-bold text-[#355E43] tabular-nums">{city.stats.tennisReadinessPercent}%</span>
-        </div>
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#DDD0B6]">
-          <div
-            style={{ width: `${Math.max(4, city.stats.tennisReadinessPercent)}%` }}
-            className="h-full rounded-full bg-gradient-to-r from-[#A6543A] via-[#C68E3F] to-[#355E43]"
-          />
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C4E42]">
-          <span>Volum total: <strong>{(city.stats.totalTonnageKg / 1000).toFixed(1)} tone</strong></span>
-          <span>Spate: <strong>{city.stats.backRoutineDays} zile</strong></span>
-          <span>Mers/Bandă: <strong>{city.stats.totalKmWalked} km</strong></span>
-        </div>
-      </div>
-
-      {/* Sub-Tabs */}
-      <div className="flex gap-1 overflow-x-auto rounded-xl bg-[#E6DAC4] p-1">
+    <div className="space-y-3">
+      {/* Clean 5-Tab Bar (Ghid accessible from Plan/Azi) */}
+      <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
           { id: 'workout', label: 'Azi' },
-          { id: 'plan', label: 'Plan 1 An' },
-          { id: 'back', label: 'Spate 10m' },
-          { id: 'skills', label: 'Skill & PR' },
-          { id: 'history', label: `Istoric (${state.workouts.length})` },
-          { id: 'guide', label: 'Ghid' },
+          { id: 'plan', label: 'Plan' },
+          { id: 'back', label: 'Spate' },
+          { id: 'skills', label: 'PR' },
+          { id: 'history', label: 'Istoric' },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as typeof tab)}
-            className={`shrink-0 flex-1 rounded-lg px-2 py-2 text-[11px] font-bold transition ${
+            className={`rounded-lg px-1.5 py-2 text-[11px] font-bold transition ${
               tab === t.id ? 'bg-[#2C241E] text-[#F6ECE0]' : 'text-[#5C4E42] hover:bg-[#DDD0B6]'
             }`}
           >
@@ -305,7 +283,27 @@ export const BarracksModule: React.FC = () => {
 
       {/* NEW v3.0 SKILL TREE, EXERCISE PROGRESSION & PR TAB */}
       {tab === 'skills' && (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
+          {/* Return to Tennis & Key Physical Stats */}
+          <div className="rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-bold text-[#2C241E]">
+                <ShieldCheck className="h-4 w-4 text-[#355E43]" /> Revenire la Tenis
+              </span>
+              <span className="font-bold text-[#355E43] tabular-nums">{city.stats.tennisReadinessPercent}%</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#DDD0B6]">
+              <div
+                style={{ width: `${Math.max(4, city.stats.tennisReadinessPercent)}%` }}
+                className="h-full rounded-full bg-gradient-to-r from-[#A6543A] via-[#C68E3F] to-[#355E43]"
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#5C4E42] tabular-nums">
+              <span><strong>{(city.stats.totalTonnageKg / 1000).toFixed(1)}t</strong> ridicate</span>
+              <span><strong>{city.stats.backRoutineDays}z</strong> spate</span>
+              <span><strong>{city.stats.totalKmWalked} km</strong> mers</span>
+            </div>
+          </div>
           {/* 4-Branch Skill Tree */}
           <div className="rounded-2xl border border-[#C8AE82] bg-[#FAF6EC] p-3.5">
             <div className="mb-2.5 flex items-center justify-between">
@@ -477,30 +475,38 @@ export const BarracksModule: React.FC = () => {
       )}
 
       {tab === 'workout' && (
-        <div className="space-y-3">
-          {/* ACTIVE 1-YEAR PERSONAL COACH DIRECTIVE BANNER */}
-          <div className="rounded-2xl border-2 border-[#C8AE82] bg-gradient-to-br from-[#2B2017] via-[#35261B] to-[#231B14] p-3.5 text-[#F6ECE0] shadow-md">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F0C97A]">
-                <Sparkles className="h-3.5 w-3.5" /> Antrenorul Tău · Săpt. {coach.weekNumber}/52 ({coach.phase.shortTitle})
+        <div className="space-y-2.5">
+          {/* SLEEK COMPACT COACH + LIVE STOPWATCH CARD */}
+          <div className="rounded-2xl border border-[#C8AE82]/70 bg-gradient-to-r from-[#2B2017] to-[#231B14] p-3 text-[#F6ECE0] shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#F0C97A]">
+                <Sparkles className="h-3.5 w-3.5" /> Săpt. {coach.weekNumber}/52 · {coach.phase.shortTitle}
               </div>
-              <button
-                type="button"
-                onClick={() => setTab('plan')}
-                className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#F5D692] hover:bg-white/20"
-              >
-                Schimbă Planul
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setTab('guide')}
+                  className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#E7DAC6] hover:bg-white/20"
+                >
+                  Ghid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('plan')}
+                  className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#F5D692] hover:bg-white/20"
+                >
+                  Plan
+                </button>
+              </div>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#EFE3CE]">{coach.coachDirective}</p>
 
             {/* Live Workout Stopwatch Control */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-2.5">
               {liveStartedAt ? (
                 <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-black/30 px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#7AD198]" />
-                    <span className="text-[11px] font-semibold text-[#D6C6B0]">Sesiune Live:</span>
+                    <span className="text-[11px] font-semibold text-[#D6C6B0]">Live:</span>
                     <span className="font-display text-base font-bold text-[#F5D692] tabular-nums">
                       {Math.floor(liveElapsedSec / 60)}:{String(liveElapsedSec % 60).padStart(2, '0')}
                     </span>
@@ -525,7 +531,7 @@ export const BarracksModule: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D8A754] py-2 text-xs font-extrabold text-[#1E150D] shadow transition hover:bg-[#E4B86A] active:scale-[0.99]"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  Începe Antrenamentul Live ({coach.todayTemplate ? coach.todayTemplate.title.split('—')[0].trim() : 'Plimbare'})
+                  Pornește ({coach.todayTemplate ? coach.todayTemplate.title.split('—')[0].trim() : 'Plimbare'})
                 </button>
               )}
             </div>

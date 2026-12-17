@@ -43,6 +43,7 @@ export const GuildModule: React.FC = () => {
   } = useCronica();
 
   const [tab, setTab] = useState<'deepwork' | 'plan' | 'outreach' | 'treasury'>('deepwork');
+  const [showSkillTree, setShowSkillTree] = useState(false);
 
   // Deep Work Live Timer
   const [presetMin, setPresetMin] = useState<number>(15);
@@ -208,66 +209,20 @@ export const GuildModule: React.FC = () => {
   const secsDisplay = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="space-y-4">
-      {/* Guild KPI Strip */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Deep Work</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#2C241E] tabular-nums">
-            {city.stats.totalDeepWorkHours}h
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Contacte Iași</div>
-          <div className="mt-0.5 font-display text-lg font-bold text-[#B57F2E] tabular-nums">
-            {city.stats.totalOutreachSent}
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] p-2.5 text-center">
-          <div className="text-[10px] font-bold uppercase text-[#6B5B4D]">Profit Net</div>
-          <div
-            className={`mt-0.5 font-display text-base font-bold tabular-nums ${
-              erp.netProfit >= 0 ? 'text-[#355E43]' : 'text-[#9A3324]'
-            }`}
-          >
-            {erp.netProfit.toLocaleString('ro-RO')} <span className="text-[10px]">RON</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 3-Branch Guild Skill Tree */}
-      <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5C4E42]">
-          <GitBranch className="h-3.5 w-3.5 text-[#B57F2E]" /> Skill Tree — Ghildă
-        </div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {erp.skills.map((sk) => (
-            <div key={sk.id} className="rounded-xl bg-[#EFE7D6] p-2 text-center">
-              <div className="truncate text-[10px] font-bold text-[#2C241E]">{sk.name}</div>
-              <div className="mt-0.5 font-display text-xs font-bold tabular-nums" style={{ color: sk.accent }}>
-                Lv {sk.lv}
-              </div>
-              <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#D9CCB4]">
-                <div style={{ width: `${Math.max(6, sk.pct)}%`, backgroundColor: sk.accent }} className="h-full rounded-full" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Sub-Tabs */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#E6DAC4] p-1">
+    <div className="space-y-3">
+      {/* Crisp 4-Tab Navigation First */}
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
-          { id: 'deepwork', label: 'Deep Work' },
-          { id: 'plan', label: 'Plan 4 Săpt.' },
-          { id: 'outreach', label: `Contacte (${state.outreachContacts.length})` },
-          { id: 'treasury', label: 'Trezorerie' },
+          { id: 'deepwork', label: 'Focus' },
+          { id: 'plan', label: 'Plan' },
+          { id: 'outreach', label: 'Contacte' },
+          { id: 'treasury', label: 'Bani' },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as typeof tab)}
-            className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
+            className={`rounded-lg px-1.5 py-2 text-[11px] font-bold transition ${
               tab === t.id ? 'bg-[#2C241E] text-[#F6ECE0]' : 'text-[#5C4E42] hover:bg-[#DDD0B6]'
             }`}
           >
@@ -276,14 +231,44 @@ export const GuildModule: React.FC = () => {
         ))}
       </div>
 
-      {tab === 'deepwork' && (
-        <div className="space-y-3.5">
-          {/* Anti-Procrastination Rule Banner */}
-          <div className="rounded-2xl border border-[#C69A52]/55 bg-[#F7EDD8] p-3 text-xs leading-relaxed text-[#4C3A21]">
-            <strong>Antidot „n-am chef” (Cap. 7):</strong> Motivația apare DUPĂ primele 10 minute de acțiune.
-            Scoate telefonul din cameră, pornește timerul de <strong>15 minute</strong> și începe prima sarcină mică!
+      {/* Compact 1-Line KPI Strip + Collapsible Skill Tree */}
+      <div className="rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2">
+        <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+          <div className="flex items-center gap-3 text-[#4E4136]">
+            <span><strong className="text-[#2C241E]">{city.stats.totalDeepWorkHours}h</strong> focus</span>
+            <span><strong className="text-[#B57F2E]">{city.stats.totalOutreachSent}</strong> mesaje</span>
+            <span className={`font-bold ${erp.netProfit >= 0 ? 'text-[#355E43]' : 'text-[#9A3324]'}`}>
+              {erp.netProfit.toLocaleString('ro-RO')} RON
+            </span>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowSkillTree((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6EC] px-2 py-0.5 text-[10px] font-bold text-[#9A6A22]"
+          >
+            <GitBranch className="h-3 w-3" /> Skill
+          </button>
+        </div>
 
+        {showSkillTree && (
+          <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-[#DFD2BA] pt-2">
+            {erp.skills.map((sk) => (
+              <div key={sk.id} className="rounded-lg bg-[#FAF6EC] p-2 text-center">
+                <div className="truncate text-[10px] font-bold text-[#2C241E]">{sk.name}</div>
+                <div className="mt-0.5 font-display text-xs font-bold tabular-nums" style={{ color: sk.accent }}>
+                  Lv {sk.lv}
+                </div>
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#D9CCB4]">
+                  <div style={{ width: `${Math.max(6, sk.pct)}%`, backgroundColor: sk.accent }} className="h-full rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {tab === 'deepwork' && (
+        <div className="space-y-3">
           {/* Interactive Focus Timer Card */}
           <div className="rounded-2xl border border-[#D8CAB0] bg-[#2C241E] p-4 text-center text-[#F6ECE0]">
             <div className="flex justify-center gap-1.5">
