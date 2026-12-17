@@ -37,7 +37,7 @@ export const OnThisDayWidget: React.FC<OnThisDayWidgetProps> = ({
   const topFlashback = flashbacks[0];
 
   return (
-    <div className="pointer-events-none fixed bottom-20 left-2.5 z-30 max-w-[310px] sm:max-w-[340px] landscape:bottom-auto landscape:left-auto landscape:right-3 landscape:top-16">
+    <div className="pointer-events-none fixed bottom-[8.2rem] left-2.5 z-30 max-w-[310px] sm:bottom-20 sm:max-w-[340px] landscape:bottom-auto landscape:left-auto landscape:right-3 landscape:top-16">
       <div className="pointer-events-auto space-y-1.5">
         {/* Priority 1: Wax-Sealed Letter Ready to Break Today! */}
         {readyCapsules.length > 0 && (

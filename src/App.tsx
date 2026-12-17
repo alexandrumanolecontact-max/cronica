@@ -18,9 +18,12 @@ import {
   Mountain,
   ScrollText,
   Settings,
+  Sparkles,
+  Star,
   Trees,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
 import type {
   BuildingId,
@@ -58,6 +61,7 @@ import { OnThisDayWidget } from './components/OnThisDayWidget';
 import { LiveClockPill } from './components/LiveClockPill';
 import { RemindersModal } from './components/RemindersModal';
 import { ReminderBanner } from './components/ReminderBanner';
+import { PlayerLevelModal } from './components/PlayerLevelModal';
 import type { ChronicleTabId } from './components/modules/ChronicleModule';
 import type { VillagerSpeech } from './engine/villagerDialogueEngine';
 
@@ -72,13 +76,24 @@ const NAV_ITEMS: { id: BuildingId; short: string; icon: React.ComponentType<{ cl
 ];
 
 const CronicaWorkspace: React.FC = () => {
-  const { state, city, loaded, todayISO, todayLog, updateProfile } = useCronica();
+  const {
+    state,
+    city,
+    playerLevel,
+    levelUpBanner,
+    dismissLevelUpBanner,
+    loaded,
+    todayISO,
+    todayLog,
+    updateProfile,
+  } = useCronica();
 
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingId | null>(null);
   const [chronicleInitialTab, setChronicleInitialTab] = useState<ChronicleTabId | undefined>(undefined);
   const [selectedSecondary, setSelectedSecondary] = useState<SecondaryModuleId | null>(null);
   const [tavernaOpen, setTavernaOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [levelModalOpen, setLevelModalOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   // v9.0 Smart Continuity Reminders & Daily Notifications state
@@ -322,6 +337,33 @@ const CronicaWorkspace: React.FC = () => {
             }}
             className="hidden sm:flex landscape:flex"
           />
+
+          {/* Desktop / Tablet / Landscape Standalone Player Level Pill (Lv 1 → 100) */}
+          <button
+            type="button"
+            onClick={() => setLevelModalOpen(true)}
+            className="hud-glass pointer-events-auto hidden items-center gap-2 rounded-2xl border border-[#E5B863]/55 px-2.5 py-1.5 text-left text-[#FFF4DE] transition hover:bg-[#32271F] active:scale-95 sm:flex landscape:flex"
+            title={`Nivelul tău: LV ${playerLevel.level} (${playerLevel.rankTitle}) — ${playerLevel.totalXp.toLocaleString('ro-RO')} XP`}
+            aria-label={`Nivel Personal ${playerLevel.level} din 100`}
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F2C464] to-[#A67123] text-[#1D150E] shadow-inner">
+              <Star className="h-3.5 w-3.5 fill-current" />
+            </span>
+            <div className="min-w-[66px]">
+              <div className="flex items-baseline justify-between gap-1.5 text-[11px] font-extrabold leading-none tabular-nums">
+                <span className="text-[#F5D084]">LV {playerLevel.level}</span>
+                <span className="text-[9.5px] font-bold text-[#D9C7AE]">
+                  {playerLevel.isMaxLevel ? 'MAX' : `${playerLevel.progressPercent}%`}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#D8A754] to-[#F7D78A] transition-all duration-500"
+                  style={{ width: `${playerLevel.progressPercent}%` }}
+                />
+              </div>
+            </div>
+          </button>
         </div>
 
         {/* Right: Active Spendable Balance (4 Resources) + Bell + Settings */}
@@ -476,8 +518,34 @@ const CronicaWorkspace: React.FC = () => {
             </div>
           </div>
 
-          {/* Discreet Live Clock & Date in bottom-left on narrow Portrait phones (zero clutter at top!) */}
-          <div className="pointer-events-none fixed bottom-[5.15rem] left-2.5 z-20 sm:hidden landscape:hidden">
+          {/* Portrait Bottom-Left Strip: Standalone Player Level (Lv 1–100) + Live Clock (zero top-bar crowding!) */}
+          <div className="pointer-events-none fixed bottom-[5.15rem] left-2.5 z-20 flex items-center gap-1.5 sm:hidden landscape:hidden">
+            <button
+              type="button"
+              onClick={() => setLevelModalOpen(true)}
+              className="hud-glass pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[#E5B863]/55 px-2 py-1 text-left text-[#FFF4DE] transition active:scale-95"
+              title={`Nivelul tău: LV ${playerLevel.level} (${playerLevel.rankTitle})`}
+              aria-label={`Nivel Personal ${playerLevel.level} din 100`}
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F2C464] to-[#A67123] text-[#1D150E]">
+                <Star className="h-3 w-3 fill-current" />
+              </span>
+              <div className="min-w-[54px]">
+                <div className="flex items-baseline justify-between gap-1 text-[10.5px] font-extrabold leading-none tabular-nums">
+                  <span className="text-[#F5D084]">LV {playerLevel.level}</span>
+                  <span className="text-[8.5px] font-bold text-[#D9C7AE]">
+                    {playerLevel.isMaxLevel ? 'MAX' : `${playerLevel.progressPercent}%`}
+                  </span>
+                </div>
+                <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#D8A754] to-[#F7D78A] transition-all duration-500"
+                    style={{ width: `${playerLevel.progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            </button>
+
             <LiveClockPill
               compact
               onClick={() => {
@@ -605,6 +673,50 @@ const CronicaWorkspace: React.FC = () => {
 
       {/* Settings, Atmosphere, Seasons, Future Vision & Cloud Sync Modal */}
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {/* v10.3 Standalone Player Level (Lv 1 → 100) & Constant XP Breakdown Modal */}
+      <PlayerLevelModal
+        open={levelModalOpen}
+        playerLevel={playerLevel}
+        onClose={() => setLevelModalOpen(false)}
+      />
+
+      {/* v10.3 Global Level-Up Celebration Banner (visible even over open sheets!) */}
+      {levelUpBanner && (
+        <div className="pointer-events-none fixed inset-x-3 top-3 z-[60] flex justify-center">
+          <div
+            role="status"
+            onClick={() => {
+              dismissLevelUpBanner();
+              setLevelModalOpen(true);
+            }}
+            className="pointer-events-auto flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-[#F5D084] bg-gradient-to-r from-[#2A1E15] via-[#3A291B] to-[#2A1E15] px-3.5 py-2.5 text-[#FFF5E2] shadow-[0_12px_36px_rgba(0,0,0,0.55)] transition hover:scale-[1.02]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F4C868] to-[#A67123] text-[#1D150E] shadow">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#F5D084]">
+                ★ Level Up!
+              </div>
+              <div className="font-display text-sm font-bold text-[#FFF8EB]">
+                Ai atins Nivelul {levelUpBanner.level} · {levelUpBanner.rankTitle}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                dismissLevelUpBanner();
+              }}
+              aria-label="Închide notificarea de Level Up"
+              className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#E5D5BC] hover:bg-white/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* v9.0 Clopotul Cetății — Continuity Reminders & Daily Notifications Modal */}
       <RemindersModal

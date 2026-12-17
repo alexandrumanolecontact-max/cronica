@@ -30,6 +30,8 @@ import type {
   WorkoutProgramState,
 } from '../types/cronica';
 import { computeCityState, getDayOfWeekRo, getIasiHour, getTodayISO } from '../engine/cityEngine';
+import { computePlayerLevel, type PlayerLevelStatus } from '../engine/playerLevelEngine';
+import { playGentleChime } from '../lib/chime';
 import { detectNewPersonalRecords } from '../engine/barracksAnalytics';
 import { resolveWorkoutProgramState, TOTAL_SESSIONS_2027 } from '../data/workoutPlan2027';
 import { applyTennisKneeDrillOutcome, resolveTennisKneeState } from '../data/tennisKneePlan';
@@ -66,6 +68,9 @@ export interface PhotoStoreDiagnostics {
 interface CronicaContextValue {
   state: CronicaState;
   city: CityComputation;
+  playerLevel: PlayerLevelStatus;
+  levelUpBanner: { level: number; rankTitle: string } | null;
+  dismissLevelUpBanner: () => void;
   loaded: boolean;
   todayISO: string;
   todayLog: DailyLog;
@@ -236,6 +241,9 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
   });
 
   const prevLevelsRef = useRef<Record<BuildingId, number> | null>(null);
+  const prevPlayerLevelRef = useRef<number | null>(null);
+  const [levelUpBanner, setLevelUpBanner] = useState<{ level: number; rankTitle: string } | null>(null);
+  const levelUpTimerRef = useRef<number | null>(null);
   const prevStateRef = useRef<CronicaState | null>(null);
   const stateRef = useRef<CronicaState>(state);
   stateRef.current = state;
@@ -394,6 +402,31 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [state, loaded, cloudUser, executeRowSync, refreshDiagnostics]);
 
   const city = useMemo(() => computeCityState(state), [state]);
+  const playerLevel = useMemo(() => computePlayerLevel(state, todayISO), [state, todayISO]);
+
+  const dismissLevelUpBanner = useCallback(() => {
+    if (levelUpTimerRef.current) {
+      window.clearTimeout(levelUpTimerRef.current);
+      levelUpTimerRef.current = null;
+    }
+    setLevelUpBanner(null);
+  }, []);
+
+  // Trigger joyful standalone Player Level-Up banner + chime whenever playerLevel increases
+  useEffect(() => {
+    if (!loaded) return;
+    if (prevPlayerLevelRef.current !== null && playerLevel.level > prevPlayerLevelRef.current) {
+      setLevelUpBanner({ level: playerLevel.level, rankTitle: playerLevel.rankTitle });
+      playGentleChime('complete');
+      pushToast(`★ LEVEL UP! Nivelul ${playerLevel.level} (${playerLevel.rankTitle})`, 'citadel', 'upgrade');
+      if (levelUpTimerRef.current) window.clearTimeout(levelUpTimerRef.current);
+      levelUpTimerRef.current = window.setTimeout(() => {
+        setLevelUpBanner(null);
+        levelUpTimerRef.current = null;
+      }, 4600);
+    }
+    prevPlayerLevelRef.current = playerLevel.level;
+  }, [loaded, playerLevel.level, playerLevel.rankTitle, pushToast]);
 
   // Auto-add Chronicle entry & celebration toast whenever any building levels up!
   useEffect(() => {
@@ -1891,6 +1924,9 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const value: CronicaContextValue = {
     state,
     city,
+    playerLevel,
+    levelUpBanner,
+    dismissLevelUpBanner,
     loaded,
     todayISO,
     todayLog,
