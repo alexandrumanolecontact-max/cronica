@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E241C"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7C27B"/>
+      <stop offset="100%" stop-color="#A87A35"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="url(#gold)" stroke-width="1.5" opacity="0.7"/>
+  <!-- Alpine peak & citadel silhouette -->
+  <path d="M8 46 L20 26 L28 36 L38 20 L56 46 Z" fill="#3D6B4C" opacity="0.55"/>
+  <path d="M24 46 V30 L32 22 L40 30 V46 Z" fill="#E8DCC6"/>
+  <path d="M22 31 L32 20 L42 31 Z" fill="#4A6678"/>
+  <rect x="29.5" y="35" width="5" height="11" rx="2.5" fill="#2C241E"/>
+  <circle cx="32" cy="28" r="2.2" fill="#F2B857"/>
+  <path d="M32 14 V20 M32 14 L38 16 L32 18" stroke="url(#gold)" stroke-width="1.6" fill="url(#gold)"/>
+</svg>

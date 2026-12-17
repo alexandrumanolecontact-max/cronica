@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --parchment-bg: #f6f1e5;
+    --parchment-card: #efe7d6;
+    --parchment-border: #d8cab0;
+    --ink-primary: #2c241e;
+    --ink-secondary: #5c4e42;
+    --bronze-gold: #a97a38;
+    --alpine-pine: #355e43;
+    --terracotta: #b65f36;
+    --mountain-slate: #446072;
+    --timber-dark: #211a15;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #1c1612;
+    color: var(--ink-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-serif-editorial {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm parchment subtle paper grain */
+.parchment-surface {
+  background-color: #f6f1e5;
+  background-image:
+    radial-gradient(at 15% 10%, rgba(217, 195, 152, 0.22) 0px, transparent 50%),
+    radial-gradient(at 88% 92%, rgba(169, 122, 56, 0.14) 0px, transparent 50%);
+}
+
+.hud-glass {
+  background: rgba(29, 23, 18, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 194, 134, 0.25);
+  box-shadow: 0 8px 28px rgba(10, 7, 5, 0.42);
+}
+
+.hud-glass-light {
+  background: rgba(246, 241, 229, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(169, 122, 56, 0.3);
+}
+
+/* Custom warm scrollbar inside sheets */
+.cronica-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.cronica-scroll::-webkit-scrollbar-track {
+  background: rgba(139, 114, 83, 0.1);
+  border-radius: 999px;
+}
+.cronica-scroll::-webkit-scrollbar-thumb {
+  background: rgba(139, 114, 83, 0.38);
+  border-radius: 999px;
+}
+.cronica-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 114, 83, 0.6);
+}
+
+/* Ambient Map Animations */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes smokeRise {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  20% { opacity: 0.45; }
+  80% { opacity: 0.2; }
+  100% { transform: translate(8px, -28px) scale(1.7); opacity: 0; }
+}
+
+@keyframes cloudDrift {
+  0% { transform: translateX(-10%); }
+  100% { transform: translateX(110%); }
+}
+
+@keyframes fireflyGlow {
+  0%, 100% { opacity: 0.15; transform: translate(0, 0) scale(0.8); }
+  50% { opacity: 0.95; transform: translate(6px, -8px) scale(1.25); }
+}
+
+@keyframes buildingPulse {
+  0%, 100% { filter: drop-shadow(0 6px 10px rgba(24, 18, 12, 0.42)); }
+  50% { filter: drop-shadow(0 8px 16px rgba(235, 186, 98, 0.55)); }
+}
+
+@keyframes resourcePop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+}
+
+@keyframes lanternPulse {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes waterShimmer {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.animate-smoke {
+  animation: smokeRise 4.2s ease-out infinite;
+}
+
+.animate-firefly {
+  animation: fireflyGlow 3.6s ease-in-out infinite;
+}
+
+.animate-resource-pop {
+  animation: resourcePop 2.1s ease-out forwards;
+}
+
+.animate-lantern {
+  animation: lanternPulse 3s ease-in-out infinite;
+}
+
+/* Seasonal weather particles */
+@keyframes snowFall {
+  0% { transform: translate3d(0, -10%, 0); opacity: 0; }
+  12% { opacity: 0.85; }
+  88% { opacity: 0.8; }
+  100% { transform: translate3d(28px, 110vh, 0); opacity: 0; }
+}
+
+@keyframes petalDrift {
+  0% { transform: translate3d(-15px, -10%, 0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.75; }
+  100% { transform: translate3d(90px, 108vh, 0) rotate(260deg); opacity: 0; }
+}
+
+@keyframes leafFall {
+  0% { transform: translate3d(10px, -10%, 0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translate3d(-32px, 50vh, 0) rotate(140deg); }
+  100% { transform: translate3d(38px, 110vh, 0) rotate(310deg); opacity: 0; }
+}
+
+@keyframes fogDrift {
+  0%, 100% { transform: translate3d(-6px, 0, 0) scale(1); }
+  50% { transform: translate3d(8px, -4px, 0) scale(1.03); }
+}
+
+.animate-snow {
+  animation: snowFall linear infinite;
+}
+
+.animate-petal {
+  animation: petalDrift ease-in-out infinite;
+}
+
+.animate-leaf {
+  animation: leafFall ease-in-out infinite;
+}
+
+.animate-fog-drift {
+  animation: fogDrift 9s ease-in-out infinite;
+}
+
+/* Interactive Living Villagers Stroll on Valley Lanes */
+@keyframes villagerStroll {
+  0% {
+    left: var(--vx1);
+    top: var(--vy1);
+  }
+  50% {
+    left: var(--vx2);
+    top: var(--vy2);
+  }
+  100% {
+    left: var(--vx1);
+    top: var(--vy1);
+  }
+}
+
+.animate-villager-stroll {
+  animation: villagerStroll var(--vdur, 18s) ease-in-out var(--vdelay, 0s) infinite;
+}
+
+.animate-villager-paused {
+  animation-play-state: paused !important;
+}
+
+/* Wax Seal Crack & Parchment Unfold Animations for Time Capsules */
+@keyframes waxSealCrack {
+  0% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+    filter: drop-shadow(0 0 0 rgba(229, 184, 99, 0));
+  }
+  35% {
+    transform: scale(1.16) rotate(-7deg);
+    filter: drop-shadow(0 0 18px rgba(229, 184, 99, 0.9));
+  }
+  65% {
+    transform: scale(1.24) rotate(8deg);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(0.35) rotate(22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes parchmentUnfold {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scaleY(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.animate-wax-crack {
+  animation: waxSealCrack 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-parchment-unfold {
+  animation: parchmentUnfold 0.55s ease-out forwards;
+}
+
+/* Safe area helpers for mobile notches & landscape home indicator */
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+.safe-left {
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+}
+.safe-right {
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}
