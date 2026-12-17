@@ -34,8 +34,9 @@ import { dataUrlToBlob, putPhotoRecord } from './photoStore';
  *  • v6 — Active Personal Coach (Editable 1-Year Periodized Fitness Plan, Custom Meal Swaps, Sleep Target Ladder)
  *  • v7 — Quantified-Self Telemetry & RPG Analytics (richer daily_logs & body_measurements + append-only activity_events stream — 20 normalized tables)
  *  • v8 — Smart Continuity Reminders & Daily Notifications (profile.reminderSettings synced in cronica_profiles)
+ *  • v9 — 260-Session Non-Calendar 2027 Workout Engine (profile.workoutProgramState + session metadata on workouts)
  */
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 
 export interface MigrationResult {
   state: CronicaState;
@@ -272,6 +273,34 @@ export function runSyncSchemaUpgrades(
       },
     };
     cur = 8;
+  }
+
+  // --- v8 → v9: 260-Session 2027 Workout Program Queue & Equipment Weights ---
+  if (cur < 9) {
+    const existingProg = working.profile.workoutProgramState;
+    working = {
+      ...working,
+      profile: {
+        ...working.profile,
+        workoutProgramState: {
+          currentSessionNumber:
+            typeof existingProg?.currentSessionNumber === 'number' && existingProg.currentSessionNumber >= 1
+              ? Math.min(260, Math.round(existingProg.currentSessionNumber))
+              : 1,
+          completedSessionNumbers: Array.isArray(existingProg?.completedSessionNumbers)
+            ? existingProg.completedSessionNumbers
+            : [],
+          restDaysLogged: Array.isArray(existingProg?.restDaysLogged) ? existingProg.restDaysLogged : [],
+          dumbbellHandleKg:
+            typeof existingProg?.dumbbellHandleKg === 'number' && existingProg.dumbbellHandleKg >= 0
+              ? existingProg.dumbbellHandleKg
+              : 1.5,
+          ezBarKg:
+            typeof existingProg?.ezBarKg === 'number' && existingProg.ezBarKg >= 0 ? existingProg.ezBarKg : 5.5,
+        },
+      },
+    };
+    cur = 9;
   }
 
   // Always guarantee schemaVersion & version match CURRENT_SCHEMA_VERSION

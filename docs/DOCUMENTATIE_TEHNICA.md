@@ -424,6 +424,21 @@ Pentru a susține ani de zile de utilizare continuă fără pierderi de date sau
 - **UI & Scheduler (`src/components/RemindersModal.tsx`, `src/components/ReminderBanner.tsx`, `src/App.tsx`):**
   - Buton **Clopotul Cetății** în bara HUD (dreapta sus) cu badge numeric live pentru reminderele scadente, modal pe 3 tab-uri (`Azi & Acum`, `Program`, `Telefon & .ics`), banner plutitor interactiv în aplicație cu deep-link direct în modulul țintă (`Deschide →`), `Amână 30m`, clopoțel blând Web Audio (`chime.ts`) și buton dedicat **Trimite Notificare Test**.
 
+## 21. Noutăți Arhitecturale `v10.0` — Plan Complet de Antrenament 2027 (`260 Sesiuni`, `Schema v9`) & Calculator Exact de Discuri
+
+- **Schema `v9`, Migrare & Sync (`src/types/cronica.ts`, `supabase/schema.sql`, `src/lib/migrations.ts`, `src/lib/outboxSync.ts`):**
+  - `UserProfile.workoutProgramState` (`currentSessionNumber`, `completedSessionNumbers[]`, `restDaysLogged[]`, `dumbbellHandleKg` default `1.5`, `ezBarKg` default `5.5`) sincronizat conflict-free (`Set` union + max `currentSessionNumber`) în `cronica_profiles.workout_program_state jsonb` (`CURRENT_SCHEMA_VERSION = 9`, migrare idempotentă `v8 → v9`).
+  - Metadate sesiune pe `public.workouts` (`session_number 1..260`, `session_type A..E`, `cycle_number 1..52`, `phase_number 1..4`, `is_deload`, `warmup_done`, `cooldown_done`).
+- **Motor Determinist de 260 Sesiuni Ne-Calendaristice (`src/data/workoutPlan2027.ts`):**
+  - **Session Queue `#1 → #260` (52 cicluri × 5 tipuri `A/B/C/D/E`):** independent de zilele săptămânii; avansează automat la salvare, monitorizează zilele de pauză (`computeRecoveryStatus2027`: sugestie de pauză la `≥ 3` sesiuni consecutive, „refăcut complet” la `≥ 2` zile pauză) și permite marcarea zilelor de pauză asumate (`toggleRestDay`).
+  - **4 Macro-Faze + Deload Automat (`Ciclurile 7, 13, 20, 26, 33, 39, 46`) + Evaluare Anuală (`C52: S256–260`):** reducere automată la 2 serii curate, `-20%` greutate, `RIR 4` și `+5 min` elasticitate.
+  - **Protocoale Secvențiale Live:** *1. Încălzire (Upper 10m / Lower 12m rotule / Cardio 6m)* → *2. Antrenament Principal (unghiuri bancă `0°/30°/45°/80°`, Tempo, RIR, Fitronic D6000 strict `Nivel 1–20`)* → *3. Elasticitate „20 de ani” (10–15m)* cu timere inline și tip discret pentru salteaua îndoită sub genunchi.
+  - **Double Progression + Auto-Regulare Rotule (`computeSessionPrescriptions2027`):** sugerează automat `+2 kg` discuri la atingerea plafonului de repetări fără dureri, afișează trecerea pe Tempo `4-1-1-0` / pauză `2s` la atingerea plafonului inventarului (`10 kg`/DB la 2 gantere sau `20 kg` pe 1 DB/Bara Z) și blochează creșterea greutății la sesiunea Lower următoare dacă utilizatorul semnalează disconfort la genunchi.
+- **Calculator Exact de Discuri (`src/engine/plateCalculator.ts`):**
+  - Calculează exact încărcarea simetrică din inventarul real de acasă (`6×2 kg + 8×1 kg` + `2×2 kg fixe`), incluzând greutatea editabilă a barei/mânerului pentru tonajul real, scurtătura pentru ganterele fixe de `2 kg` și avertizarea de siguranță pe filet peste `16 kg` pe 1 ganteră.
+- **UI & Integrare (`BarracksModule.tsx`, `YearMap2027View.tsx`, `barracksAnalytics.ts`, `SettingsModal.tsx`):**
+  - 5 tab-uri mobile curate (`S#X`, `260`, `Spate`, `PR`, `Istoric`), ID-uri canonice unificate în `barracksAnalytics.ts` (PR-uri, 1RM și Skill Tree neîntrerupte între faze), bifare automată a obiceiurilor din Citadelă și câmpuri editabile pentru greutatea barelor în Setări.
+
 
 
 

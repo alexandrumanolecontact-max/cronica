@@ -30,6 +30,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) =
     state,
     todayISO,
     updateProfile,
+    updateWorkoutProgramState,
     replaceFullState,
     cloudUser,
     cloudConfigured,
@@ -186,6 +187,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) =
                   step={1000}
                   value={state.profile.houseFundGoalRon}
                   onChange={(e) => updateProfile({ houseFundGoalRon: Number(e.target.value) || 50000 })}
+                  className="mt-1 w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-xs font-bold text-[#2C241E] tabular-nums"
+                />
+              </label>
+            </div>
+
+            {/* Editable Home Gym Bar & Dumbbell Handle Weights (exact Plate Calculator & Tonnage) */}
+            <div className="grid grid-cols-2 gap-2.5 border-t border-[#E6DAC4] pt-2.5">
+              <label className="block">
+                <span className="text-[11px] font-semibold text-[#5C4E42]">Bară ganteră goală (kg)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  value={state.profile.workoutProgramState?.dumbbellHandleKg ?? 1.5}
+                  onChange={(e) =>
+                    updateWorkoutProgramState({
+                      dumbbellHandleKg: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-xs font-bold text-[#2C241E] tabular-nums"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[11px] font-semibold text-[#5C4E42]">Bară în Z goală (kg)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  step={0.5}
+                  value={state.profile.workoutProgramState?.ezBarKg ?? 5.5}
+                  onChange={(e) =>
+                    updateWorkoutProgramState({
+                      ezBarKg: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
                   className="mt-1 w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-xs font-bold text-[#2C241E] tabular-nums"
                 />
               </label>
@@ -405,7 +442,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) =
                 <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-[11px]">
                   <li>Creează un proiect gratuit pe <strong>supabase.com</strong>.</li>
                   <li>
-                    Rulează fișierul <code>supabase/schema.sql</code> (v8 — 20 tabele + remindere + bucket{' '}
+                    Rulează fișierul <code>supabase/schema.sql</code> (v9 — 20 tabele + 260 sesiuni + bucket{' '}
                     <code>cronica-photos</code>) în SQL Editor.
                   </li>
                   <li>

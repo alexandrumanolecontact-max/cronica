@@ -273,6 +273,17 @@ Ca să nu rupi niciodată lanțul din uitare, ai acum în bara de sus a hărții
   - **Alarme pe ecranul blocat chiar cu browserul închis (1-Tap `.ics`):** cu butonul **Exportă Reminderele în Calendarul Telefonului (`.ics`)** imporți instant întregul program recurent în **Google Calendar (Android)** sau **Apple Calendar (iOS)** — garantat 100% gratuit, fără servere plătite, cu notificări native chiar și când aplicația e închisă complet!
 - **Calendar Istoric Interactiv cu 1 Tap (`Calendar` direct pe hartă):** buton direct **Calendar** lângă *Statistici* (și al doilea tab din *Piața Cronicilor*). Include sumar lunar (zile reușite, sală, pagini, ore focus), grilă colorată cu legendă și **Raportul Zilei** când apeși pe orice dată: lista completă a celor 11 obiceiuri (**îndeplinite ✓** vs. **nebifate ○**), bară de progres, mese & Greger, exerciții & PR-uri la sală, pagini & viteză citit, Deep Work, venituri/cheltuieli, telemetrie zilnică, poze, Taverna și **Cronologia Orelor**!
 
+---
+
+## 17. Planul Complet de Sală 2027 — 260 de Sesiuni Numerotate & Calculator de Discuri (v10.0)
+
+În **Cazarma & Arena (`Sală`)** ai acum întregul tău an 2027 structurat ne-calendaristic (`Sesiunea #1 → #260`), construit strict pe echipamentul tău de acasă:
+- **Fără blocare pe zilele săptămânii (`S#1 → S#260`):** faci sală în ritmul tău (ex. 3 zile sală / 1 zi pauză). Când termini `Sesiunea #X`, coada avansează automat la `#X + 1`. Poți marca oricând o **Zi de Pauză Asumată** și poți schimba ordinea zilelor din ciclul curent (`A · B · C · D · E`) direct din cardul de sus.
+- **4 Macro-Faze + Deload Automat:** *Faza 1 Fundație (S1–65)* → *Faza 2 Hipertrofie (S66–130)* → *Faza 3 Forță Unilaterală & Atletism (S131–195)* → *Faza 4 Definire & Evaluare Anuală (S196–260)*. La ciclurile de **Deload** (`7, 13, 20, 26, 33, 39, 46`) aplicația reduce automat seriile și greutatea cu `-20%` și prelungește elasticitatea cu `+5 min`.
+- **3 Etape Secvențiale cu Timere:** *1. Încălzire (10–12m)* → *2. Antrenament Principal (unghi bancă `0°/30°/45°/80°`, Tempo, RIR, bandă Fitronic D6000 strict în `Nivel 1–20`, pauză automată `60/75/90s`)* → *3. Elasticitate „20 de ani” (10–15m)*.
+- **Calculator Exact de Discuri & Progresie Inteligentă:** lângă fiecare exercițiu vezi exact ce discuri să pui din setul tău (`6×2 kg + 8×1 kg` + `2×2 kg fixe`), plus greutatea totală reală cu bară (`1.5 kg` ganteră / `5.5 kg` bară Z — editabile în **Setări**). Aplicația urcă automat la `+2 kg` când atingi plafonul de repetări fără dureri, trece pe metode de Tempo când atingi plafonul de discuri și protejează rotulele dacă bifezi disconfort ușor.
+- **Harta Anului 2027 (`Tab 260`):** vezi toate cele 4 faze × 13 cicluri, cu bife verzi pe sesiunile făcute, Deload-uri evidențiate și previzualizare/încărcare la 1 tap pentru orice sesiune!
+
 
 
 

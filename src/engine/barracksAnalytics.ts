@@ -1,34 +1,44 @@
 import type { CronicaState, WorkoutEntry } from '../types/cronica';
 import { WORKOUT_TEMPLATES } from '../data/biblia2027';
+import { getSessionPlan2027 } from '../data/workoutPlan2027';
 
 export type MuscleGroup = 'Spate & Postură' | 'Piept & Umeri' | 'Picioare & Rotulă' | 'Brațe' | 'Core & Coloană';
 
 const EXERCISE_MUSCLE_MAP: Record<string, { group: MuscleGroup; branch: 'push' | 'pull' | 'legs' | 'core' }> = {
   db_flat_press: { group: 'Piept & Umeri', branch: 'push' },
   db_incline_press: { group: 'Piept & Umeri', branch: 'push' },
+  pushups: { group: 'Piept & Umeri', branch: 'push' },
+  db_chest_fly: { group: 'Piept & Umeri', branch: 'push' },
   db_seated_ohp: { group: 'Piept & Umeri', branch: 'push' },
   db_lat_raise: { group: 'Piept & Umeri', branch: 'push' },
   ez_skullcrusher: { group: 'Brațe', branch: 'push' },
 
   db_one_arm_row: { group: 'Spate & Postură', branch: 'pull' },
   ez_bent_row: { group: 'Spate & Postură', branch: 'pull' },
+  db_chest_supported_row: { group: 'Spate & Postură', branch: 'pull' },
   db_rear_delt_fly: { group: 'Spate & Postură', branch: 'pull' },
   db_reverse_fly_b: { group: 'Spate & Postură', branch: 'pull' },
   db_pullover: { group: 'Spate & Postură', branch: 'pull' },
   ez_bicep_curl: { group: 'Brațe', branch: 'pull' },
   db_hammer_curl: { group: 'Brațe', branch: 'pull' },
+  ez_forearm_curl: { group: 'Brațe', branch: 'pull' },
 
   db_rdl: { group: 'Picioare & Rotulă', branch: 'legs' },
   box_squat: { group: 'Picioare & Rotulă', branch: 'legs' },
   hip_thrust: { group: 'Picioare & Rotulă', branch: 'legs' },
+  wall_sit: { group: 'Picioare & Rotulă', branch: 'legs' },
   calf_raise: { group: 'Picioare & Rotulă', branch: 'legs' },
   static_split_squat: { group: 'Picioare & Rotulă', branch: 'legs' },
   b_stance_rdl: { group: 'Picioare & Rotulă', branch: 'legs' },
+  step_up_bridge: { group: 'Picioare & Rotulă', branch: 'legs' },
+  curtsy_stepdown: { group: 'Picioare & Rotulă', branch: 'legs' },
   side_leg_raise: { group: 'Picioare & Rotulă', branch: 'legs' },
 
   bird_dog_lower: { group: 'Core & Coloană', branch: 'core' },
   dead_bug: { group: 'Core & Coloană', branch: 'core' },
   plank_combo: { group: 'Core & Coloană', branch: 'core' },
+  suitcase_carry: { group: 'Core & Coloană', branch: 'core' },
+  fitronic_cardio: { group: 'Core & Coloană', branch: 'core' },
 };
 
 export interface ExerciseHistoryPoint {
@@ -282,9 +292,20 @@ export function computeBarracksAnalytics(state: CronicaState): BarracksAnalytics
     },
   ];
 
-  // Full list of exercises from templates so dropdown is always populated
+  // Full canonical list of exercises from 2027 260-session plan + legacy templates (no duplicates)
   const allTrackedExercises: { id: string; name: string }[] = [];
   const seen = new Set<string>();
+  // Sample all 5 session types across Phase 1..4 so every canonical exercise ID is registered once
+  for (const sampleSession of [1, 2, 3, 4, 5, 66, 67, 69, 70, 131, 132, 134, 135, 196, 197, 199, 200]) {
+    const plan = getSessionPlan2027(sampleSession);
+    for (const ex of plan.exercises) {
+      if (ex.equipment === 'treadmill') continue;
+      if (!seen.has(ex.id)) {
+        seen.add(ex.id);
+        allTrackedExercises.push({ id: ex.id, name: ex.name });
+      }
+    }
+  }
   for (const tpl of WORKOUT_TEMPLATES) {
     for (const ex of tpl.exercises) {
       if (!seen.has(ex.id)) {

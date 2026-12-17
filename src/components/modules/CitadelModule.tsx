@@ -17,7 +17,7 @@ import {
 import { useCronica } from '../../context/CronicaContext';
 import { DAILY_HABITS, MODULAR_DAY_ARCHITECTURE, PREP_CHECKLIST_ITEMS } from '../../data/biblia2027';
 import { addDaysISO, isDaySuccessful } from '../../engine/cityEngine';
-import { getYearlyCoachStatus } from '../../engine/fitnessCoachEngine';
+import { getSessionPlan2027, resolveWorkoutProgramState } from '../../data/workoutPlan2027';
 import { playGentleChime } from '../../lib/chime';
 import type { BuildingId } from '../../types/cronica';
 import { CampaignsView } from '../CampaignsView';
@@ -61,7 +61,10 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
     return () => window.clearInterval(id);
   }, [fiveMinLeft]);
 
-  const fitnessCoach = useMemo(() => getYearlyCoachStatus(state, todayISO), [state, todayISO]);
+  const nextSession2027 = useMemo(() => {
+    const prog = resolveWorkoutProgramState(state.profile.workoutProgramState);
+    return getSessionPlan2027(prog.currentSessionNumber);
+  }, [state.profile.workoutProgramState]);
 
   // Smart Time-Aware "What Should I Do RIGHT NOW?" Coach
   const liveCoachRecommendation = useMemo(() => {
@@ -93,13 +96,13 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
         microTask: '5 minute: trimite UN SINGUR mesaj la o locație foto din Iași sau 1 aplicație QA.',
       };
     }
-    if (!todayLog.habits.workout_cardio && h >= 10 && h < 20 && fitnessCoach.todayTemplate) {
+    if (!todayLog.habits.workout_cardio && h >= 10 && h < 20) {
       return {
-        title: `Antrenamentul de azi: ${fitnessCoach.todayTemplate.title.split('—')[0].trim()}`,
-        detail: `Săpt. ${fitnessCoach.weekNumber}/52 (${fitnessCoach.phase.shortTitle}) · ~${fitnessCoach.todayTemplate.durationMin} min. Termină înainte de 19:30!`,
-        ctaLabel: 'Deschide Antrenorul Live',
+        title: `Sesiunea #${nextSession2027.sessionNumber}: ${nextSession2027.shortTitle}`,
+        detail: `Faza ${nextSession2027.phase.phase} · Ciclul ${nextSession2027.cycleNumber}/52 · ~${nextSession2027.estimatedMin}m`,
+        ctaLabel: 'Deschide Cazarma',
         target: 'barracks' as BuildingId,
-        microTask: '5 minute: pune-ți echipamentul și fă 1 serie ușoară de încălzire.',
+        microTask: '5 minute: pornește încălzirea pe bandă (Nivel 2–4) și 10 Cat-Cow.',
       };
     }
     if (todayLog.waterMl < 2500 && h < 20) {
@@ -127,7 +130,7 @@ export const CitadelModule: React.FC<{ onNavigateBuilding?: (id: BuildingId) => 
       target: 'clocktower' as BuildingId,
       microTask: '5 minute: spală-te pe față & dinți, pune crema și pregătește apa pe mâine dimineață.',
     };
-  }, [todayLog, fitnessCoach]);
+  }, [todayLog, nextSession2027]);
 
   const log = getLogForDate(selectedDate);
   const completedCount = DAILY_HABITS.filter((h) => log.habits[h.id]).length;

@@ -26,9 +26,11 @@ import type {
   TravelLogEntry,
   UserProfile,
   WorkoutEntry,
+  WorkoutProgramState,
 } from '../types/cronica';
 import { computeCityState, getDayOfWeekRo, getIasiHour, getTodayISO } from '../engine/cityEngine';
 import { detectNewPersonalRecords } from '../engine/barracksAnalytics';
+import { resolveWorkoutProgramState, TOTAL_SESSIONS_2027 } from '../data/workoutPlan2027';
 import { canAfford, DISTRICTS, getBuildableSpec, getConstructionLevelName, getUpgradeCost } from '../data/cityBuilderCatalog';
 import {
   createDefaultDailyLog,
@@ -92,9 +94,11 @@ interface CronicaContextValue {
   toggleMealCompleted: (mealId: string, date?: string) => void;
   updateDailyLog: (patch: Partial<DailyLog>, date?: string) => void;
 
-  // Workouts
+  // Workouts & 2027 260-Session Queue
   addWorkout: (entry: Omit<WorkoutEntry, 'id' | 'createdAt'>) => void;
   deleteWorkout: (id: string) => void;
+  updateWorkoutProgramState: (patch: Partial<WorkoutProgramState>) => void;
+  toggleRestDay: (date?: string) => void;
 
   // Library & Faculty
   addBook: (book: Omit<BookItem, 'id'>) => void;
@@ -736,6 +740,38 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
           nextHabits.back_routine = true;
         } else {
           nextHabits.workout_cardio = true;
+          // Tip C (Cardio + Core & Elasticitate) or completed elasticity/cooldown also checks spine/back care!
+          if (entry.sessionType === 'C' || entry.cooldownDone) {
+            nextHabits.back_routine = true;
+          }
+        }
+
+        // Advance non-calendar 2027 Session Queue (#1..#260) automatically when saving a numbered session
+        let nextProfile = prev.profile;
+        if (typeof entry.sessionNumber === 'number' && entry.sessionNumber >= 1 && entry.sessionNumber <= TOTAL_SESSIONS_2027) {
+          const prog = resolveWorkoutProgramState(prev.profile.workoutProgramState);
+          const completedSet = new Set(prog.completedSessionNumbers);
+          completedSet.add(entry.sessionNumber);
+          const completedSorted = Array.from(completedSet).sort((a, b) => a - b);
+
+          let nextCur = prog.currentSessionNumber;
+          if (entry.sessionNumber === prog.currentSessionNumber || completedSet.has(nextCur)) {
+            let probe = Math.min(TOTAL_SESSIONS_2027, entry.sessionNumber + 1);
+            while (probe < TOTAL_SESSIONS_2027 && completedSet.has(probe)) {
+              probe++;
+            }
+            nextCur = probe;
+          }
+
+          nextProfile = {
+            ...prev.profile,
+            workoutProgramState: {
+              ...prog,
+              currentSessionNumber: nextCur,
+              completedSessionNumbers: completedSorted,
+            },
+            updatedAt: nowIso,
+          };
         }
         const memories =
           prBrokenNames.length > 0
@@ -773,6 +809,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         return {
           ...prev,
+          profile: nextProfile,
           workouts: [full, ...prev.workouts],
           memories,
           activityEvents: prependEvent(prev.activityEvents, wrkEvent),
@@ -791,15 +828,62 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
         pushToast(`PR Nou: ${prBrokenNames[0]}!`, 'barracks', 'upgrade');
       } else {
         pushToast(
-          entry.totalVolumeKg > 0
-            ? `+35 Piatră · ${entry.totalVolumeKg.toLocaleString('ro-RO')} kg ridicați!`
-            : `+35 Piatră · ${entry.title} finalizat!`,
+          entry.sessionNumber
+            ? `Sesiunea #${entry.sessionNumber}/260 salvată · +35 Piatră!`
+            : entry.totalVolumeKg > 0
+              ? `+35 Piatră · ${entry.totalVolumeKg.toLocaleString('ro-RO')} kg ridicați!`
+              : `+35 Piatră · ${entry.title} finalizat!`,
           'barracks',
           'stone'
         );
       }
     },
     [state.workouts, pushToast]
+  );
+
+  const updateWorkoutProgramState = useCallback((patch: Partial<WorkoutProgramState>) => {
+    const nowIso = new Date().toISOString();
+    setState((prev) => {
+      const current = resolveWorkoutProgramState(prev.profile.workoutProgramState);
+      return {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          workoutProgramState: resolveWorkoutProgramState({ ...current, ...patch }),
+          updatedAt: nowIso,
+        },
+        lastUpdatedAt: nowIso,
+      };
+    });
+  }, []);
+
+  const toggleRestDay = useCallback(
+    (date = getTodayISO()) => {
+      const nowIso = new Date().toISOString();
+      setState((prev) => {
+        const current = resolveWorkoutProgramState(prev.profile.workoutProgramState);
+        const exists = current.restDaysLogged.includes(date);
+        const nextRest = exists
+          ? current.restDaysLogged.filter((d) => d !== date)
+          : [...current.restDaysLogged, date].sort();
+        if (!exists) {
+          pushToast('Zi de pauză asumată salvată (refacere optimă!)', 'barracks', 'wood');
+        }
+        return {
+          ...prev,
+          profile: {
+            ...prev.profile,
+            workoutProgramState: {
+              ...current,
+              restDaysLogged: nextRest,
+            },
+            updatedAt: nowIso,
+          },
+          lastUpdatedAt: nowIso,
+        };
+      });
+    },
+    [pushToast]
   );
 
   const deleteWorkout = useCallback((id: string) => {
@@ -1764,6 +1848,8 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updateDailyLog,
     addWorkout,
     deleteWorkout,
+    updateWorkoutProgramState,
+    toggleRestDay,
     addBook,
     updateBook,
     deleteBook,

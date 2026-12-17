@@ -47,6 +47,13 @@ export function createInitialCronicaState(): CronicaState {
       customMealOverrides: {},
       targetWakeTime: '06:30',
       reminderSettings: createDefaultReminderSettings(),
+      workoutProgramState: {
+        currentSessionNumber: 1,
+        completedSessionNumbers: [],
+        restDaysLogged: [],
+        dumbbellHandleKg: 1.5,
+        ezBarKg: 5.5,
+      },
       updatedAt: nowIso,
     },
     dailyLogs: {},

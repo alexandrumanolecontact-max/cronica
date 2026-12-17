@@ -4,8 +4,12 @@ import {
   Award,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  Coffee,
   Dumbbell,
+  Flame,
   GitBranch,
   Info,
   Pause,
@@ -17,82 +21,115 @@ import {
   Trash2,
   TrendingUp,
   Trophy,
+  Wind,
 } from 'lucide-react';
 import { Area, AreaChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useCronica } from '../../context/CronicaContext';
-import { BACK_ROUTINE_EXERCISES, WORKOUT_TEMPLATES } from '../../data/biblia2027';
-import { computeBarracksAnalytics } from '../../engine/barracksAnalytics';
 import {
-  computeSmartExerciseTargets,
-  getYearlyCoachStatus,
-} from '../../engine/fitnessCoachEngine';
+  computeRecoveryStatus2027,
+  computeSessionPrescriptions2027,
+  getSessionPlan2027,
+  resolveWorkoutProgramState,
+  SESSION_TYPE_META,
+  TOTAL_SESSIONS_2027,
+  type ProtocolStep,
+} from '../../data/workoutPlan2027';
+import { computeBarracksAnalytics } from '../../engine/barracksAnalytics';
+import { addDaysISO, daysBetweenISO } from '../../engine/cityEngine';
+import { calculatePlateLoading } from '../../engine/plateCalculator';
 import { playGentleChime } from '../../lib/chime';
-import type { CustomWorkoutTemplate, FitnessTemplateId, LoggedExercise } from '../../types/cronica';
-import { FitnessPlanEditor } from '../barracks/FitnessPlanEditor';
+import type { LoggedExercise } from '../../types/cronica';
 import { LiveBackRoutineCoach } from '../barracks/LiveBackRoutineCoach';
+import { YearMap2027View } from '../barracks/YearMap2027View';
 
 const LIVE_WORKOUT_KEY = 'cronica_live_workout_started_at';
 
 export const BarracksModule: React.FC = () => {
-  const { state, city, todayISO, addWorkout, deleteWorkout, toggleHabit, todayLog } = useCronica();
-  const [tab, setTab] = useState<'workout' | 'plan' | 'skills' | 'back' | 'history' | 'guide'>('workout');
+  const {
+    state,
+    city,
+    todayISO,
+    todayLog,
+    addWorkout,
+    deleteWorkout,
+    toggleHabit,
+    toggleRestDay,
+    updateWorkoutProgramState,
+  } = useCronica();
+
+  const [tab, setTab] = useState<'session' | 'yearmap' | 'back' | 'skills' | 'history'>('session');
+
+  const programState = useMemo(
+    () => resolveWorkoutProgramState(state.profile.workoutProgramState),
+    [state.profile.workoutProgramState]
+  );
+
+  const equipmentConfig = useMemo(
+    () => ({
+      dumbbellHandleKg: programState.dumbbellHandleKg,
+      ezBarKg: programState.ezBarKg,
+    }),
+    [programState.dumbbellHandleKg, programState.ezBarKg]
+  );
+
+  const [activeSessionNum, setActiveSessionNum] = useState<number>(programState.currentSessionNumber);
+
+  // Sync active session when currentSessionNumber advances after saving a workout
+  useEffect(() => {
+    setActiveSessionNum(programState.currentSessionNumber);
+  }, [programState.currentSessionNumber]);
+
+  const sessionPlan = useMemo(() => getSessionPlan2027(activeSessionNum), [activeSessionNum]);
+
+  const prescriptions = useMemo(
+    () => computeSessionPrescriptions2027(sessionPlan, state.workouts, equipmentConfig),
+    [sessionPlan, state.workouts, equipmentConfig]
+  );
+
+  const recoveryStatus = useMemo(
+    () => computeRecoveryStatus2027(state.workouts, programState, todayISO, daysBetweenISO, addDaysISO),
+    [state.workouts, programState, todayISO]
+  );
 
   const analytics = useMemo(() => computeBarracksAnalytics(state), [state]);
-  const coach = useMemo(() => getYearlyCoachStatus(state, todayISO), [state, todayISO]);
   const [selectedExChartId, setSelectedExChartId] = useState<string>(
     () => analytics.exercisePrs[0]?.exerciseId || 'db_one_arm_row'
   );
 
-  // All templates come from the user's editable fitness plan (starts as Biblia 2027!)
-  const planTemplates = useMemo<CustomWorkoutTemplate[]>(() => {
-    const order: FitnessTemplateId[] = ['upper_a', 'lower_a', 'treadmill', 'upper_b', 'lower_b', 'active_walk', 'tennis'];
-    return order
-      .map((id) => coach.plan.templates[id])
-      .filter((t): t is CustomWorkoutTemplate => Boolean(t));
-  }, [coach.plan.templates]);
+  // Collapsible 3-stage execution flow: Warmup -> Main Workout (open by default) -> Elasticity
+  const [openStage, setOpenStage] = useState<'warmup' | 'main' | 'cooldown'>('main');
+  const [warmupChecked, setWarmupChecked] = useState<Record<string, boolean>>({});
+  const [cooldownChecked, setCooldownChecked] = useState<Record<string, boolean>>({});
+  const [expandedCueId, setExpandedCueId] = useState<string | null>(null);
 
-  // Auto-pick today's prescribed workout from the user's 1-year schedule!
-  const defaultTemplateId = useMemo<FitnessTemplateId>(() => {
-    return coach.todayScheduled === 'rest' ? 'active_walk' : coach.todayScheduled;
-  }, [coach.todayScheduled]);
+  // Step timer for Warmup / Stretching holds (e.g. 45s, 2m, 3m, 4m)
+  const [stepTimerLabel, setStepTimerLabel] = useState<string | null>(null);
+  const [stepTimerSec, setStepTimerSec] = useState<number>(0);
 
-  const [selectedTemplateId, setSelectedTemplateId] = useState<FitnessTemplateId>(defaultTemplateId);
-  const template = useMemo(
-    () => coach.plan.templates[selectedTemplateId] || planTemplates[0],
-    [coach.plan.templates, selectedTemplateId, planTemplates]
-  );
-
-  const smartTargets = useMemo(
-    () => computeSmartExerciseTargets(template, state.workouts, coach.phase, coach.isDeloadWeek),
-    [template, state.workouts, coach.phase, coach.isDeloadWeek]
-  );
-
-  // Build editable sets pre-filled with smart coach weights, progression & phase/deload rules!
-  const buildInitialExercises = (): LoggedExercise[] => {
-    return smartTargets.map((t) => ({
-      exerciseId: t.exercise.id,
-      name: t.exercise.name,
-      targetSets: t.prescribedSets,
-      targetReps: t.exercise.repsLabel,
-      readyToProgress: t.readyToProgress,
-      sets: Array.from({ length: t.prescribedSets }, (_, i) => ({
+  // Editable logged exercises pre-filled from Double Progression engine
+  const buildInitialExercises = (): LoggedExercise[] =>
+    prescriptions.map((p) => ({
+      exerciseId: p.spec.id,
+      name: p.spec.name,
+      targetSets: p.prescribedSets,
+      targetReps: p.spec.repsLabel,
+      readyToProgress: p.progressionStatus === 'progress_up',
+      sets: Array.from({ length: p.prescribedSets }, (_, i) => ({
         setNumber: i + 1,
-        weightKg: t.suggestedWeightKg,
-        reps: t.exercise.repsMax,
+        weightKg: p.suggestedPlatesKg,
+        reps: p.spec.repsMax,
         done: false,
       })),
     }));
-  };
 
   const [loggedExercises, setLoggedExercises] = useState<LoggedExercise[]>(() => buildInitialExercises());
-  const [expandedExId, setExpandedExId] = useState<string | null>(null);
-  const [durationMin, setDurationMin] = useState(template.durationMin);
-  const [treadmillKm, setTreadmillKm] = useState(3.2);
-  const [treadmillIncline, setTreadmillIncline] = useState(7.5);
-  const [kneePainFree, setKneePainFree] = useState(true);
-  const [notes, setNotes] = useState('');
+  const [durationMin, setDurationMin] = useState<number>(sessionPlan.estimatedMin);
+  const [fitronicLevel, setFitronicLevel] = useState<number>(sessionPlan.defaultTreadmillLevel || 6);
+  const [fitronicKm, setFitronicKm] = useState<number>(sessionPlan.defaultTreadmillKm || 2.5);
+  const [kneePainFree, setKneePainFree] = useState<boolean>(true);
+  const [notes, setNotes] = useState<string>('');
 
-  // Live Workout Stopwatch (persisted across tab switches!)
+  // Live Workout Stopwatch (persisted across tab switches)
   const [liveStartedAt, setLiveStartedAt] = useState<number | null>(() => {
     try {
       const saved = localStorage.getItem(LIVE_WORKOUT_KEY);
@@ -102,18 +139,20 @@ export const BarracksModule: React.FC = () => {
     }
   });
   const [liveElapsedSec, setLiveElapsedSec] = useState(0);
-
-  // Built-in Rest Timer (60s / 90s / 120s) with gentle audio chime!
   const [restSecondsLeft, setRestSecondsLeft] = useState(0);
 
-  // Daily 10-min Back Routine state
-  const [backChecked, setBackChecked] = useState<Record<string, boolean>>({});
-
+  // Reset stage/sets whenever user switches session number
   useEffect(() => {
     setLoggedExercises(buildInitialExercises());
-    setDurationMin(template.durationMin);
+    setDurationMin(sessionPlan.estimatedMin);
+    setFitronicLevel(sessionPlan.defaultTreadmillLevel || 6);
+    setFitronicKm(sessionPlan.defaultTreadmillKm || 2.5);
+    setWarmupChecked({});
+    setCooldownChecked({});
+    setExpandedCueId(null);
+    setKneePainFree(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template.id, template.exercises.length, coach.weekNumber]);
+  }, [activeSessionNum, programState.dumbbellHandleKg, programState.ezBarKg]);
 
   useEffect(() => {
     if (!liveStartedAt) {
@@ -140,6 +179,21 @@ export const BarracksModule: React.FC = () => {
     return () => window.clearInterval(id);
   }, [restSecondsLeft]);
 
+  useEffect(() => {
+    if (stepTimerSec <= 0) return;
+    const id = window.setInterval(() => {
+      setStepTimerSec((s) => {
+        if (s <= 1) {
+          playGentleChime('step');
+          setStepTimerLabel(null);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [stepTimerSec]);
+
   const startLiveWorkout = () => {
     const now = Date.now();
     setLiveStartedAt(now);
@@ -163,85 +217,112 @@ export const BarracksModule: React.FC = () => {
     }
   };
 
+  const startStepTimer = (step: ProtocolStep) => {
+    if (!step.timerSec) return;
+    setStepTimerLabel(step.label.split('(')[0].trim());
+    setStepTimerSec(step.timerSec);
+    playGentleChime('step');
+  };
+
+  // Real total volume calculation (includes bar/handle weights & both dumbbells!)
   const liveVolumeKg = useMemo(() => {
-    return loggedExercises.reduce((total, ex) => {
+    return loggedExercises.reduce((total, ex, exIdx) => {
+      const spec = sessionPlan.exercises[exIdx];
+      if (!spec || spec.equipment === 'treadmill') return total;
       return (
         total +
         ex.sets.reduce((sSum, s) => {
           if (!s.done) return sSum;
-          // Bodyweight exercises count ~20kg effective load for tracking engagement
-          const effectiveKg = s.weightKg > 0 ? s.weightKg : 15;
-          return sSum + effectiveKg * s.reps;
+          const plateInfo = calculatePlateLoading(spec.equipment, s.weightKg, equipmentConfig);
+          const sideMul = spec.perSide ? 2 : 1;
+          return sSum + plateInfo.tonnageLoadKg * s.reps * sideMul;
         }, 0)
       );
     }, 0);
-  }, [loggedExercises]);
+  }, [loggedExercises, sessionPlan.exercises, equipmentConfig]);
 
-  const updateSetField = (exIdx: number, setIdx: number, field: 'weightKg' | 'reps' | 'done', value: number | boolean) => {
+  const updateSetField = (
+    exIdx: number,
+    setIdx: number,
+    field: 'weightKg' | 'reps' | 'done',
+    value: number | boolean
+  ) => {
     setLoggedExercises((prev) =>
       prev.map((ex, i) => {
         if (i !== exIdx) return ex;
-        const spec = template.exercises.find((e) => e.id === ex.exerciseId);
+        const spec = sessionPlan.exercises[exIdx];
         const sets = ex.sets.map((s, j) => (j === setIdx ? { ...s, [field]: value } : s));
-        const allDoneTopReps =
-          spec && sets.every((s) => s.done && s.reps >= spec.repsMax);
-        return { ...ex, sets, readyToProgress: Boolean(allDoneTopReps) };
+        const allDoneTopReps = Boolean(spec && sets.every((s) => s.done && s.reps >= spec.repsMax));
+        return { ...ex, sets, readyToProgress: allDoneTopReps };
       })
     );
     if (field === 'done' && value === true) {
-      const target = smartTargets[exIdx];
-      setRestSecondsLeft(target?.prescribedRestSec ?? 90);
+      const rest = sessionPlan.exercises[exIdx]?.restSec ?? 75;
+      if (rest > 0) setRestSecondsLeft(rest);
     }
   };
 
-  const handleSaveWorkout = () => {
+  const warmupDoneCount = sessionPlan.warmupSteps.filter((s) => warmupChecked[s.id]).length;
+  const cooldownDoneCount = sessionPlan.cooldownSteps.filter((s) => cooldownChecked[s.id]).length;
+  const totalSetsCount = loggedExercises.reduce((sum, ex) => sum + ex.sets.length, 0);
+  const doneSetsCount = loggedExercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.done).length, 0);
+
+  const handleSaveSession = () => {
     const cleanedExercises = loggedExercises.map((ex) => {
-      // If user hits Save quickly without checking individual sets, treat filled sets as done
       const anyChecked = ex.sets.some((s) => s.done);
-      return anyChecked
-        ? ex
-        : { ...ex, sets: ex.sets.map((s) => ({ ...s, done: true })) };
+      return anyChecked ? ex : { ...ex, sets: ex.sets.map((s) => ({ ...s, done: true })) };
     });
 
-    const finalVolume = template.isCardio
-      ? 0
-      : cleanedExercises.reduce(
-          (sum, ex) =>
-            sum + ex.sets.reduce((ss, s) => ss + (s.done ? (s.weightKg > 0 ? s.weightKg : 15) * s.reps : 0), 0),
-          0
-        );
+    const finalVolume = cleanedExercises.reduce((sum, ex, exIdx) => {
+      const spec = sessionPlan.exercises[exIdx];
+      if (!spec || spec.equipment === 'treadmill') return sum;
+      return (
+        sum +
+        ex.sets.reduce((ss, s) => {
+          if (!s.done) return ss;
+          const plateInfo = calculatePlateLoading(spec.equipment, s.weightKg, equipmentConfig);
+          const sideMul = spec.perSide ? 2 : 1;
+          return ss + plateInfo.tonnageLoadKg * s.reps * sideMul;
+        }, 0)
+      );
+    }, 0);
 
-    const computedDuration =
-      liveElapsedSec >= 60 ? Math.max(1, Math.round(liveElapsedSec / 60)) : durationMin;
+    const computedDuration = liveElapsedSec >= 60 ? Math.max(1, Math.round(liveElapsedSec / 60)) : durationMin;
+    const isCooldownDone = cooldownDoneCount >= Math.max(1, Math.ceil(sessionPlan.cooldownSteps.length * 0.5));
+    const isWarmupDone = warmupDoneCount >= Math.max(1, Math.ceil(sessionPlan.warmupSteps.length * 0.5));
 
     addWorkout({
       date: todayISO,
-      templateId: template.id,
-      title: template.title,
+      templateId: sessionPlan.legacyTemplateId,
+      title: `S#${sessionPlan.sessionNumber} · ${sessionPlan.shortTitle}`,
       durationMin: computedDuration,
       totalVolumeKg: Math.round(finalVolume),
-      treadmillKm: template.isCardio ? treadmillKm : 0,
-      treadmillIncline: template.id === 'treadmill' ? treadmillIncline : 0,
+      treadmillKm: sessionPlan.hasTreadmill ? fitronicKm : 0,
+      treadmillIncline: sessionPlan.hasTreadmill ? fitronicLevel : 0,
       kneePainFree,
       exercises: cleanedExercises,
-      notes,
+      sessionNumber: sessionPlan.sessionNumber,
+      sessionType: sessionPlan.sessionType,
+      cycleNumber: sessionPlan.cycleNumber,
+      phaseNumber: sessionPlan.phase.phase,
+      isDeload: sessionPlan.isDeload,
+      warmupDone: isWarmupDone,
+      cooldownDone: isCooldownDone,
+      notes: notes.trim() || undefined,
     });
+
     stopLiveWorkout();
     playGentleChime('complete');
     setNotes('');
     setTab('history');
   };
 
-  const handleFinishBackRoutine = () => {
-    if (!todayLog.habits.back_routine) {
-      toggleHabit('back_routine', todayISO);
-    }
-    const allChecked: Record<string, boolean> = {};
-    BACK_ROUTINE_EXERCISES.forEach((b) => {
-      allChecked[b.id] = true;
-    });
-    setBackChecked(allChecked);
-  };
+  // Current cycle's 5 session numbers (A..E) so user can freely switch day order inside the cycle
+  const cycleStartNum = (sessionPlan.cycleNumber - 1) * 5 + 1;
+  const completedSet = useMemo(
+    () => new Set(programState.completedSessionNumbers),
+    [programState.completedSessionNumbers]
+  );
 
   const volumeChartData = useMemo(() => {
     return [...state.workouts]
@@ -254,13 +335,15 @@ export const BarracksModule: React.FC = () => {
       }));
   }, [state.workouts]);
 
+  const annualPct = Math.round((programState.completedSessionNumbers.length / TOTAL_SESSIONS_2027) * 100);
+
   return (
     <div className="space-y-3">
-      {/* Clean 5-Tab Bar (Ghid accessible from Plan/Azi) */}
+      {/* Clean 5-Tab Bar */}
       <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
-          { id: 'workout', label: 'Azi' },
-          { id: 'plan', label: 'Plan' },
+          { id: 'session', label: `S#${programState.currentSessionNumber}` },
+          { id: 'yearmap', label: '260' },
           { id: 'back', label: 'Spate' },
           { id: 'skills', label: 'PR' },
           { id: 'history', label: 'Istoric' },
@@ -278,17 +361,39 @@ export const BarracksModule: React.FC = () => {
         ))}
       </div>
 
-      {/* NEW v6.0 — 1-YEAR PERIODIZED PLAN & FULL CUSTOMIZER */}
-      {tab === 'plan' && <FitnessPlanEditor />}
+      {/* TAB 2 — HARTA ANULUI 2027 (260 SESIUNI · 4 MACRO-FAZE) */}
+      {tab === 'yearmap' && (
+        <YearMap2027View
+          currentSessionNumber={programState.currentSessionNumber}
+          completedSessionNumbers={programState.completedSessionNumbers}
+          equipmentConfig={equipmentConfig}
+          onSelectSession={(num) => {
+            setActiveSessionNum(num);
+            setTab('session');
+          }}
+        />
+      )}
 
-      {/* NEW v3.0 SKILL TREE, EXERCISE PROGRESSION & PR TAB */}
+      {/* TAB 3 — RUTINA LIVE 10 MIN SPATE */}
+      {tab === 'back' && (
+        <LiveBackRoutineCoach
+          alreadyDoneToday={Boolean(todayLog.habits.back_routine)}
+          onComplete={() => {
+            if (!todayLog.habits.back_routine) {
+              toggleHabit('back_routine', todayISO);
+            }
+          }}
+        />
+      )}
+
+      {/* TAB 4 — SKILL TREE, TENIS & PR-URI */}
       {tab === 'skills' && (
         <div className="space-y-3">
-          {/* Return to Tennis & Key Physical Stats */}
+          {/* Return to Tennis & Physical Summary */}
           <div className="rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-bold text-[#2C241E]">
-                <ShieldCheck className="h-4 w-4 text-[#355E43]" /> Revenire la Tenis
+                <ShieldCheck className="h-4 w-4 text-[#355E43]" /> Revenire la Tenis (Rotule)
               </span>
               <span className="font-bold text-[#355E43] tabular-nums">{city.stats.tennisReadinessPercent}%</span>
             </div>
@@ -300,10 +405,11 @@ export const BarracksModule: React.FC = () => {
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#5C4E42] tabular-nums">
               <span><strong>{(city.stats.totalTonnageKg / 1000).toFixed(1)}t</strong> ridicate</span>
-              <span><strong>{city.stats.backRoutineDays}z</strong> spate</span>
-              <span><strong>{city.stats.totalKmWalked} km</strong> mers</span>
+              <span><strong>{programState.completedSessionNumbers.length}/260</strong> sesiuni</span>
+              <span><strong>{city.stats.totalKmWalked} km</strong> D6000</span>
             </div>
           </div>
+
           {/* 4-Branch Skill Tree */}
           <div className="rounded-2xl border border-[#C8AE82] bg-[#FAF6EC] p-3.5">
             <div className="mb-2.5 flex items-center justify-between">
@@ -318,7 +424,7 @@ export const BarracksModule: React.FC = () => {
                       : 'bg-[#F7E6CA] text-[#7D521B]'
                   }`}
                 >
-                  Tras/Împins: {analytics.pullToPushRatio}× {analytics.pullToPushRatio >= 1.1 ? '✓ Postură' : '(țintă >1.1×)'}
+                  Tras/Împins: {analytics.pullToPushRatio}×
                 </span>
               )}
             </div>
@@ -334,7 +440,6 @@ export const BarracksModule: React.FC = () => {
                       Lv {br.level}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[10px] text-[#6B5B4D]">{br.subtitle}</div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#DFD2BA]">
                     <div
                       style={{ width: `${Math.max(4, br.progressPercent)}%`, backgroundColor: br.accent }}
@@ -347,10 +452,10 @@ export const BarracksModule: React.FC = () => {
             </div>
           </div>
 
-          {/* Individual Exercise Progression Chart (Weight & Est. 1RM) */}
+          {/* Exercise Progression & Est. 1RM Chart */}
           <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-bold text-[#2C241E]">Evoluție per Exercițiu (kg & 1RM estimat)</div>
+              <div className="text-xs font-bold text-[#2C241E]">Progresie & 1RM Estimat</div>
               <select
                 value={selectedExChartId}
                 onChange={(e) => setSelectedExChartId(e.target.value)}
@@ -368,31 +473,29 @@ export const BarracksModule: React.FC = () => {
               const exPr = analytics.exercisePrs.find((p) => p.exerciseId === selectedExChartId);
               if (!exPr || exPr.history.length === 0) {
                 return (
-                  <div className="mt-3 rounded-xl border border-dashed border-[#D4C4A6] bg-[#F5EFE2] p-4 text-center text-xs text-[#6B5B4D]">
-                    Nicio sesiune înregistrată încă pentru acest exercițiu. Loghează 2+ antrenamente ca să vezi curba de
-                    progresie a greutății și a 1RM-ului estimat!
+                  <div className="mt-3 rounded-xl border border-dashed border-[#D4C4A6] bg-[#F5EFE2] p-3 text-center text-xs text-[#6B5B4D]">
+                    Salvează sesiuni pentru acest exercițiu ca să vezi curba de progresie și 1RM estimat.
                   </div>
                 );
               }
               return (
                 <div className="mt-3 space-y-2.5">
-                  <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
+                  <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
                     <div className="rounded-xl bg-[#EFE7D6] p-2">
-                      <div className="text-[9px] font-bold uppercase text-[#6B5B4D]">PR Greutate</div>
-                      <div className="font-display font-bold text-[#8E3F24] tabular-nums">
-                        {exPr.maxWeightKg} kg × {exPr.bestReps}
+                      <div className="text-[9px] uppercase text-[#6B5B4D]">PR Discuri</div>
+                      <div className="font-bold text-[#A6543A] tabular-nums">
+                        {exPr.maxWeightKg}kg × {exPr.bestReps}
                       </div>
                     </div>
                     <div className="rounded-xl bg-[#EFE7D6] p-2">
-                      <div className="text-[9px] font-bold uppercase text-[#6B5B4D]">1RM Estimat</div>
-                      <div className="font-display font-bold text-[#355E43] tabular-nums">{exPr.bestEst1Rm} kg</div>
+                      <div className="text-[9px] uppercase text-[#6B5B4D]">1RM Est.</div>
+                      <div className="font-bold text-[#355E43] tabular-nums">{exPr.bestEst1Rm} kg</div>
                     </div>
                     <div className="rounded-xl bg-[#EFE7D6] p-2">
-                      <div className="text-[9px] font-bold uppercase text-[#6B5B4D]">Sesiuni</div>
-                      <div className="font-display font-bold text-[#2C241E] tabular-nums">{exPr.sessionsCount}</div>
+                      <div className="text-[9px] uppercase text-[#6B5B4D]">Sesiuni</div>
+                      <div className="font-bold text-[#2C241E] tabular-nums">{exPr.sessionsCount}</div>
                     </div>
                   </div>
-
                   <div className="h-40 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={exPr.history}>
@@ -400,15 +503,14 @@ export const BarracksModule: React.FC = () => {
                         <YAxis tick={{ fontSize: 10, fill: '#6B5B4D' }} width={32} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#2C241E',
-                            border: 'none',
-                            borderRadius: '10px',
-                            color: '#F6F1E5',
-                            fontSize: '11px',
+                            backgroundColor: '#FAF6EC',
+                            border: '1px solid #C6B698',
+                            borderRadius: 12,
+                            fontSize: 11,
                           }}
                         />
-                        <Line type="monotone" dataKey="maxWeightKg" name="Greutate (kg)" stroke="#A6543A" strokeWidth={2.5} dot={{ r: 3.5 }} />
-                        <Line type="monotone" dataKey="est1Rm" name="1RM est. (kg)" stroke="#355E43" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="maxWeightKg" name="Discuri (kg)" stroke="#A6543A" strokeWidth={2.5} dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="est1Rm" name="1RM est." stroke="#355E43" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 2.5 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -419,8 +521,8 @@ export const BarracksModule: React.FC = () => {
 
           {/* Muscle Group Volume Distribution */}
           <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3.5">
-            <h4 className="mb-2 text-xs font-bold text-[#2C241E]">Distribuție Volum pe Grupe Musculare</h4>
-            <div className="space-y-2">
+            <h4 className="mb-2 text-xs font-bold text-[#2C241E]">Volum pe Grupe Musculare</h4>
+            <div className="space-y-1.5">
               {analytics.muscleDistribution.map((m) => (
                 <div key={m.group}>
                   <div className="flex items-center justify-between text-[11px]">
@@ -429,7 +531,7 @@ export const BarracksModule: React.FC = () => {
                       {m.volumeKg.toLocaleString('ro-RO')} kg ({m.percent}%)
                     </span>
                   </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#E5DAC5]">
+                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-[#E5DAC5]">
                     <div
                       style={{ width: `${Math.max(2, m.percent)}%` }}
                       className="h-full rounded-full bg-gradient-to-r from-[#A6543A] to-[#C99644]"
@@ -440,11 +542,11 @@ export const BarracksModule: React.FC = () => {
             </div>
           </div>
 
-          {/* All PR Badges Table */}
+          {/* PR Badges List */}
           {analytics.exercisePrs.length > 0 && (
             <div className="space-y-1.5">
               <h4 className="flex items-center gap-1.5 px-1 font-display text-xs font-bold uppercase text-[#5C4E42]">
-                <Trophy className="h-3.5 w-3.5 text-[#B57F2E]" /> Recorduri Personale (PR Badges)
+                <Trophy className="h-3.5 w-3.5 text-[#B57F2E]" /> Recorduri Personale (PR)
               </h4>
               {analytics.exercisePrs.map((pr) => (
                 <button
@@ -453,20 +555,13 @@ export const BarracksModule: React.FC = () => {
                   onClick={() => setSelectedExChartId(pr.exerciseId)}
                   className="flex w-full items-center justify-between rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] px-3 py-2 text-left text-xs hover:border-[#B57F2E]"
                 >
-                  <div>
-                    <div className="font-bold text-[#2C241E]">{pr.name}</div>
-                    <div className="text-[10px] text-[#6B5B4D]">
-                      {pr.group} · {pr.bestDate}
-                    </div>
+                  <div className="min-w-0 pr-2">
+                    <div className="truncate font-bold text-[#2C241E]">{pr.name}</div>
+                    <div className="text-[10px] text-[#6B5B4D]">{pr.group} · {pr.bestDate}</div>
                   </div>
-                  <div className="text-right tabular-nums">
-                    <span className="rounded-full bg-[#F7E6C2] px-2 py-0.5 text-[11px] font-extrabold text-[#7D5118]">
-                      PR {pr.maxWeightKg}kg × {pr.bestReps}
-                    </span>
-                    {pr.bestEst1Rm > 0 && (
-                      <div className="mt-0.5 text-[10px] text-[#355E43]">1RM ~{pr.bestEst1Rm} kg</div>
-                    )}
-                  </div>
+                  <span className="shrink-0 rounded-full bg-[#F7E6C2] px-2 py-0.5 text-[10.5px] font-extrabold text-[#7D5118] tabular-nums">
+                    {pr.maxWeightKg}kg × {pr.bestReps}
+                  </span>
                 </button>
               ))}
             </div>
@@ -474,41 +569,129 @@ export const BarracksModule: React.FC = () => {
         </div>
       )}
 
-      {tab === 'workout' && (
-        <div className="space-y-2.5">
-          {/* SLEEK COMPACT COACH + LIVE STOPWATCH CARD */}
-          <div className="rounded-2xl border border-[#C8AE82]/70 bg-gradient-to-r from-[#2B2017] to-[#231B14] p-3 text-[#F6ECE0] shadow-sm">
+      {/* TAB 1 — SESIUNEA CURENTĂ (#X / 260) */}
+      {tab === 'session' && (
+        <div className="space-y-3">
+          {/* SESSION HERO CARD */}
+          <div className="rounded-2xl border border-[#C8AE82]/75 bg-gradient-to-br from-[#2B2017] to-[#211912] p-3.5 text-[#F6ECE0] shadow-sm">
+            {/* Top Meta Row + Prev/Next */}
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#F0C97A]">
-                <Sparkles className="h-3.5 w-3.5" /> Săpt. {coach.weekNumber}/52 · {coach.phase.shortTitle}
-              </div>
               <div className="flex items-center gap-1.5">
+                <span
+                  style={{ backgroundColor: SESSION_TYPE_META[sessionPlan.sessionType].accent }}
+                  className="rounded-lg px-2 py-0.5 text-[10px] font-extrabold text-white"
+                >
+                  Ziua {sessionPlan.sessionType}
+                </span>
+                <span className="text-[10.5px] font-bold text-[#F0C97A] tabular-nums">
+                  Faza {sessionPlan.phase.phase} · Ciclul {sessionPlan.cycleNumber}/52
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setTab('guide')}
-                  className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#E7DAC6] hover:bg-white/20"
+                  disabled={activeSessionNum <= 1}
+                  onClick={() => setActiveSessionNum((n) => Math.max(1, n - 1))}
+                  className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/10 text-[#F6ECE0] hover:bg-white/20 disabled:opacity-30"
+                  aria-label="Sesiunea anterioară"
                 >
-                  Ghid
+                  <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
+                <span className="px-1 text-[11px] font-extrabold text-[#FFF4DE] tabular-nums">
+                  #{sessionPlan.sessionNumber}/{TOTAL_SESSIONS_2027}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setTab('plan')}
-                  className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#F5D692] hover:bg-white/20"
+                  disabled={activeSessionNum >= TOTAL_SESSIONS_2027}
+                  onClick={() => setActiveSessionNum((n) => Math.min(TOTAL_SESSIONS_2027, n + 1))}
+                  className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/10 text-[#F6ECE0] hover:bg-white/20 disabled:opacity-30"
+                  aria-label="Sesiunea următoare"
                 >
-                  Plan
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Live Workout Stopwatch Control */}
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-[#FFF7E8]">{sessionPlan.title}</h3>
+              <span className="shrink-0 text-[10px] text-[#CEBEA6] tabular-nums">~{sessionPlan.estimatedMin} min</span>
+            </div>
+
+            {/* Deload / Annual Eval Banner */}
+            {sessionPlan.isDeload && (
+              <div className="mt-2 rounded-xl border border-[#B7A1D6]/40 bg-[#4E3D66]/60 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#EFE6FA]">
+                CICLU DE DELOAD · 2 serii curate · -20% greutate · RIR 4 · +5m elasticitate
+              </div>
+            )}
+            {sessionPlan.isAnnualEvaluation && (
+              <div className="mt-2 rounded-xl border border-[#F2C464]/50 bg-[#7A541A]/60 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#FFF2CF]">
+                <Award className="mr-1 inline h-3.5 w-3.5" /> Săptămâna de Evaluare Anuală 2027 (PR-uri + Mobilitate + Bandă)
+              </div>
+            )}
+
+            {/* Quick Cycle Order Switcher (A B C D E) + Jump back to current */}
+            <div className="mt-2.5 flex items-center justify-between gap-1.5">
+              <div className="flex flex-1 gap-1">
+                {(['A', 'B', 'C', 'D', 'E'] as const).map((letter, idx) => {
+                  const sNum = cycleStartNum + idx;
+                  const isSel = sNum === activeSessionNum;
+                  const isDone = completedSet.has(sNum);
+                  return (
+                    <button
+                      key={letter}
+                      type="button"
+                      onClick={() => setActiveSessionNum(sNum)}
+                      className={`flex flex-1 items-center justify-center gap-0.5 rounded-lg py-1 text-[10.5px] font-extrabold transition ${
+                        isSel
+                          ? 'bg-[#D8A754] text-[#1D150D]'
+                          : isDone
+                            ? 'bg-[#355E43]/70 text-[#DDF2E4]'
+                            : 'bg-white/10 text-[#E5D7C2] hover:bg-white/20'
+                      }`}
+                      title={`Sesiunea #${sNum} · ${SESSION_TYPE_META[letter].shortTitle}`}
+                    >
+                      {letter}
+                      {isDone && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                    </button>
+                  );
+                })}
+              </div>
+              {activeSessionNum !== programState.currentSessionNumber && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSessionNum(programState.currentSessionNumber)}
+                  className="shrink-0 rounded-lg bg-white/15 px-2 py-1 text-[10px] font-bold text-[#F5D692]"
+                >
+                  → #{programState.currentSessionNumber}
+                </button>
+              )}
+            </div>
+
+            {/* Annual Progress Bar (X / 260) */}
+            <div className="mt-2.5 flex items-center gap-2">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
+                <div
+                  style={{ width: `${Math.max(2, annualPct)}%` }}
+                  className="h-full rounded-full bg-[#E5B863] transition-all"
+                />
+              </div>
+              <span className="text-[9.5px] font-bold text-[#D9C7AE] tabular-nums">
+                {programState.completedSessionNumbers.length}/260 ({annualPct}%)
+              </span>
+            </div>
+
+            {/* Live Stopwatch / Start Session Button */}
             <div className="mt-2.5">
               {liveStartedAt ? (
-                <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-black/30 px-3 py-2">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-black/35 px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#7AD198]" />
-                    <span className="text-[11px] font-semibold text-[#D6C6B0]">Live:</span>
                     <span className="font-display text-base font-bold text-[#F5D692] tabular-nums">
                       {Math.floor(liveElapsedSec / 60)}:{String(liveElapsedSec % 60).padStart(2, '0')}
+                    </span>
+                    <span className="text-[10.5px] text-[#CEBEA6] tabular-nums">
+                      · {Math.round(liveVolumeKg).toLocaleString('ro-RO')} kg
                     </span>
                   </div>
                   <button
@@ -520,355 +703,615 @@ export const BarracksModule: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (coach.todayScheduled !== 'rest') {
-                      setSelectedTemplateId(coach.todayScheduled);
-                    }
-                    startLiveWorkout();
-                  }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D8A754] py-2 text-xs font-extrabold text-[#1E150D] shadow transition hover:bg-[#E4B86A] active:scale-[0.99]"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  Pornește ({coach.todayTemplate ? coach.todayTemplate.title.split('—')[0].trim() : 'Plimbare'})
-                </button>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={startLiveWorkout}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#D8A754] py-2 text-xs font-extrabold text-[#1E150D] shadow transition hover:bg-[#E4B86A] active:scale-[0.99]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    Pornește Sesiunea #{sessionPlan.sessionNumber}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleRestDay(todayISO)}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition ${
+                      recoveryStatus.isRestLoggedToday
+                        ? 'border-[#82C994] bg-[#355E43] text-white'
+                        : 'border-white/20 bg-white/10 text-[#F5EAD8] hover:bg-white/20'
+                    }`}
+                    title="Marchează ziua de azi ca Zi de Pauză Asumată (Refacere)"
+                  >
+                    <Coffee className="h-3.5 w-3.5" />
+                    {recoveryStatus.isRestLoggedToday ? 'Pauză ✓' : 'Pauză'}
+                  </button>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Workout Template Selector (reads from editable plan!) */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {planTemplates.map((tpl) => {
-              const isPrescribedToday = coach.todayScheduled === tpl.id;
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => setSelectedTemplateId(tpl.id)}
-                  className={`shrink-0 rounded-xl border px-3 py-2 text-left transition ${
-                    selectedTemplateId === tpl.id
-                      ? 'border-[#A6543A] bg-[#A6543A] text-[#FFF8EF]'
-                      : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#3C3026] hover:border-[#A6543A]/60'
-                  }`}
-                >
-                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase opacity-80">
-                    <span>{tpl.dayLabel}</span>
-                    {isPrescribedToday && <span className="rounded bg-black/20 px-1 text-[8px]">AZI</span>}
-                  </div>
-                  <div className="text-xs font-bold">{tpl.title.split('—')[0].trim()}</div>
-                </button>
-              );
-            })}
+          {/* COMPACT RECOVERY CADENCE LINE */}
+          <div
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+              recoveryStatus.tone === 'rest_suggested'
+                ? 'border-[#C68934]/60 bg-[#FAF0D7] text-[#6B4712]'
+                : recoveryStatus.tone === 'recovered'
+                  ? 'border-[#355E43]/35 bg-[#E6F0E7] text-[#234730]'
+                  : 'border-[#D8CAB0] bg-[#EFE7D6] text-[#4E4136]'
+            }`}
+          >
+            <span className="leading-snug">{recoveryStatus.message}</span>
+            {recoveryStatus.daysSinceLastWorkout !== null && (
+              <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-extrabold tabular-nums">
+                {recoveryStatus.daysSinceLastWorkout}z
+              </span>
+            )}
           </div>
 
-          {/* Active Workout Card Header + Rest Timer */}
-          <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3.5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h4 className="font-display text-sm font-bold text-[#2C241E]">{template.title}</h4>
-                <p className="mt-0.5 text-xs text-[#6B5B4D]">{template.focus}</p>
+          {/* ACTIVE STEP COUNTDOWN TIMER BANNER (Warmup / Stretch holds) */}
+          {stepTimerSec > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#3A6F8F]/40 bg-[#E6F1F5] px-3 py-2 text-xs text-[#1D4254]">
+              <div className="flex min-w-0 items-center gap-2">
+                <Timer className="h-4 w-4 shrink-0 animate-pulse text-[#3A6F8F]" />
+                <span className="truncate font-bold">{stepTimerLabel}</span>
               </div>
-              {/* Rest Timer Pill */}
-              <div className="flex items-center gap-1.5">
-                {restSecondsLeft > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setRestSecondsLeft(0)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#A6543A] px-3 py-1.5 text-xs font-bold text-white tabular-nums"
-                  >
-                    <Timer className="h-3.5 w-3.5 animate-pulse" />
-                    Pauză: {Math.floor(restSecondsLeft / 60)}:{String(restSecondsLeft % 60).padStart(2, '0')}
-                    <RotateCcw className="h-3 w-3 opacity-80" />
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    {[60, 90, 120].map((sec) => (
-                      <button
-                        key={sec}
-                        type="button"
-                        onClick={() => setRestSecondsLeft(sec)}
-                        className="rounded-lg border border-[#D4C4A6] bg-[#EFE7D6] px-2 py-1 text-[11px] font-semibold text-[#524438] hover:bg-[#E2D4BA]"
-                      >
-                        {sec}s
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="font-display text-sm font-bold tabular-nums">
+                  {Math.floor(stepTimerSec / 60)}:{String(stepTimerSec % 60).padStart(2, '0')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStepTimerSec(0);
+                    setStepTimerLabel(null);
+                  }}
+                  className="rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold text-[#3A6F8F]"
+                >
+                  Stop
+                </button>
               </div>
             </div>
+          )}
 
-            {/* Cardio vs Strength Logger */}
-            {template.isCardio ? (
-              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-[#5C4E42]">Durată (min)</span>
-                  <input
-                    type="number"
-                    min={5}
-                    max={180}
-                    value={durationMin}
-                    onChange={(e) => setDurationMin(Number(e.target.value) || 0)}
-                    className="mt-1 w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-sm font-bold text-[#2C241E] tabular-nums"
-                  />
-                </label>
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-[#5C4E42]">Distanță (km)</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min={0}
-                    value={treadmillKm}
-                    onChange={(e) => setTreadmillKm(Number(e.target.value) || 0)}
-                    className="mt-1 w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-sm font-bold text-[#2C241E] tabular-nums"
-                  />
-                </label>
-                {template.id === 'treadmill' && (
-                  <label className="col-span-2 block sm:col-span-1">
-                    <span className="text-[11px] font-semibold text-[#5C4E42]">Înclinație (%)</span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min={0}
-                      max={15}
-                      value={treadmillIncline}
-                      onChange={(e) => setTreadmillIncline(Number(e.target.value) || 0)}
-                      className="mt-1 w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-sm font-bold text-[#2C241E] tabular-nums"
-                    />
-                  </label>
-                )}
+          {/* 3-STAGE SEQUENTIAL PILLS (1. Încălzire · 2. Antrenament · 3. Elasticitate) */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setOpenStage('warmup')}
+              className={`flex flex-col items-center rounded-xl border py-2 text-center transition ${
+                openStage === 'warmup'
+                  ? 'border-[#C66331] bg-[#2C241E] text-[#F5D692]'
+                  : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#4E4136]'
+              }`}
+            >
+              <span className="flex items-center gap-1 text-[11px] font-bold">
+                <Flame className="h-3 w-3 text-[#E07A47]" /> 1. Încălzire
+              </span>
+              <span className="text-[9.5px] opacity-80 tabular-nums">
+                {warmupDoneCount}/{sessionPlan.warmupSteps.length} · {sessionPlan.warmupMin}m
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenStage('main')}
+              className={`flex flex-col items-center rounded-xl border py-2 text-center transition ${
+                openStage === 'main'
+                  ? 'border-[#A6543A] bg-[#2C241E] text-[#F5D692]'
+                  : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#4E4136]'
+              }`}
+            >
+              <span className="flex items-center gap-1 text-[11px] font-bold">
+                <Dumbbell className="h-3 w-3 text-[#E5B863]" /> 2. Principal
+              </span>
+              <span className="text-[9.5px] opacity-80 tabular-nums">
+                {doneSetsCount}/{totalSetsCount} serii
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenStage('cooldown')}
+              className={`flex flex-col items-center rounded-xl border py-2 text-center transition ${
+                openStage === 'cooldown'
+                  ? 'border-[#355E43] bg-[#2C241E] text-[#F5D692]'
+                  : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#4E4136]'
+              }`}
+            >
+              <span className="flex items-center gap-1 text-[11px] font-bold">
+                <Wind className="h-3 w-3 text-[#82C994]" /> 3. Elasticitate
+              </span>
+              <span className="text-[9.5px] opacity-80 tabular-nums">
+                {cooldownDoneCount}/{sessionPlan.cooldownSteps.length} · {sessionPlan.cooldownMin}m
+              </span>
+            </button>
+          </div>
+
+          {/* STAGE 1: WARMUP */}
+          {openStage === 'warmup' && (
+            <div className="space-y-2 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-display text-xs font-bold text-[#2C241E]">{sessionPlan.warmupTitle}</h4>
+                <button
+                  type="button"
+                  onClick={() => setOpenStage('main')}
+                  className="rounded-lg bg-[#2C241E] px-2.5 py-1 text-[10px] font-bold text-[#F5D692]"
+                >
+                  Treci la Principal →
+                </button>
               </div>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {loggedExercises.map((ex, exIdx) => {
-                  const spec = template.exercises[exIdx];
-                  const targetMeta = smartTargets[exIdx];
-                  const isExpanded = expandedExId === ex.exerciseId;
+              <div className="space-y-1.5">
+                {sessionPlan.warmupSteps.map((step) => {
+                  const checked = Boolean(warmupChecked[step.id]);
                   return (
                     <div
-                      key={ex.exerciseId}
-                      className="rounded-xl border border-[#DED2BC] bg-[#F5EFE2] p-3"
+                      key={step.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs ${
+                        checked ? 'border-[#355E43]/40 bg-[#E3ECDF]' : 'border-[#E2D6C0] bg-white'
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm font-bold text-[#2C241E]">{ex.name}</span>
-                            {targetMeta?.coachBadge ? (
-                              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#355E43] px-2 py-0.5 text-[10px] font-bold text-white">
-                                <TrendingUp className="h-3 w-3" /> {targetMeta.coachBadge}
-                              </span>
-                            ) : (
-                              ex.readyToProgress && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#355E43] px-2 py-0.5 text-[10px] font-bold text-white">
-                                  <TrendingUp className="h-3 w-3" /> +1–2 kg recomandat
-                                </span>
-                              )
-                            )}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-[#6B5B4D]">
-                            Țintă: <strong>{ex.targetSets} × {ex.targetReps}</strong> · {spec?.equipment}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setExpandedExId(isExpanded ? null : ex.exerciseId)}
-                          className="flex shrink-0 items-center gap-1 rounded-lg bg-[#E6DAC4] px-2 py-1 text-[11px] font-semibold text-[#4A3D32]"
+                      <button
+                        type="button"
+                        onClick={() => setWarmupChecked((prev) => ({ ...prev, [step.id]: !prev[step.id] }))}
+                        className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                      >
+                        <div
+                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                            checked ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A]'
+                          }`}
                         >
-                          <Info className="h-3.5 w-3.5" />
-                          {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                        </button>
-                      </div>
-
-                      {isExpanded && spec && (
-                        <div className="mt-2 rounded-lg border border-[#D4C4A6] bg-[#FAF6EC] p-2.5 text-xs leading-relaxed text-[#4E4136]">
-                          <div className="font-bold text-[#9A4C32]">Notă genunchi/spate: {spec.safetyNote}</div>
-                          <p className="mt-1">{spec.stepByStep}</p>
+                          {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                         </div>
-                      )}
-
-                      {/* Set Rows */}
-                      <div className="mt-2.5 space-y-1.5">
-                        {ex.sets.map((s, setIdx) => (
-                          <div
-                            key={s.setNumber}
-                            className={`grid grid-cols-[44px_1fr_1fr_42px] items-center gap-2 rounded-lg px-2 py-1.5 ${
-                              s.done ? 'bg-[#DCE8D8]' : 'bg-white/75'
-                            }`}
-                          >
-                            <span className="text-xs font-bold text-[#6B5B4D]">S{s.setNumber}</span>
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="number"
-                                step="0.5"
-                                min={0}
-                                value={s.weightKg}
-                                onChange={(e) => updateSetField(exIdx, setIdx, 'weightKg', Number(e.target.value) || 0)}
-                                className="w-full rounded-md border border-[#D4C4A6] bg-white px-2 py-1 text-xs font-bold text-[#2C241E] tabular-nums"
-                                aria-label="Greutate kg"
-                              />
-                              <span className="text-[10px] text-[#6B5B4D]">kg</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="number"
-                                min={1}
-                                value={s.reps}
-                                onChange={(e) => updateSetField(exIdx, setIdx, 'reps', Number(e.target.value) || 0)}
-                                className="w-full rounded-md border border-[#D4C4A6] bg-white px-2 py-1 text-xs font-bold text-[#2C241E] tabular-nums"
-                                aria-label="Repetări"
-                              />
-                              <span className="text-[10px] text-[#6B5B4D]">rep</span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => updateSetField(exIdx, setIdx, 'done', !s.done)}
-                              className={`flex h-7 w-7 items-center justify-center rounded-lg border transition ${
-                                s.done
-                                  ? 'border-[#355E43] bg-[#355E43] text-white'
-                                  : 'border-[#C4B497] bg-white text-[#7A6B5C]'
-                              }`}
-                              aria-label="Bifează seria"
-                            >
-                              <Check className="h-4 w-4" />
-                            </button>
+                        <div className="min-w-0">
+                          <div className={`font-semibold leading-snug ${checked ? 'text-[#285236] line-through' : 'text-[#2C241E]'}`}>
+                            {step.label}
                           </div>
-                        ))}
+                          {step.kneelingMatTip && (
+                            <div className="mt-0.5 text-[10px] text-[#7A5E3B]">
+                              Îndoaie salteaua sub genunchi pentru confort.
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span className="text-[10px] font-bold text-[#6B5B4D] tabular-nums">{step.durationOrReps}</span>
+                        {step.timerSec && (
+                          <button
+                            type="button"
+                            onClick={() => startStepTimer(step)}
+                            className="rounded-lg bg-[#EFE7D6] p-1 text-[#3A6F8F] hover:bg-[#DFD2BA]"
+                            title="Pornește timer"
+                          >
+                            <Timer className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Knee Check, Notes & Save CTA */}
-            <div className="mt-3.5 space-y-2.5 border-t border-[#E2D6C0] pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#2C241E]">
-                  <input
-                    type="checkbox"
-                    checked={kneePainFree}
-                    onChange={(e) => setKneePainFree(e.target.checked)}
-                    className="h-4 w-4 accent-[#355E43]"
-                  />
-                  Zero durere în rotule / genunchi stabili
-                </label>
-                {!template.isCardio && (
-                  <span className="text-xs font-bold text-[#8A5434] tabular-nums">
-                    Volum bifat: {liveVolumeKg.toLocaleString('ro-RO')} kg
-                  </span>
-                )}
+          {/* STAGE 2: MAIN WORKOUT */}
+          {openStage === 'main' && (
+            <div className="space-y-2.5">
+              {/* Compact Rest Timer Bar */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-[#2C241E] tabular-nums">
+                  <Timer className="h-3.5 w-3.5 text-[#A6543A]" />
+                  {restSecondsLeft > 0 ? (
+                    <span className="text-[#A6543A]">
+                      Pauză: {Math.floor(restSecondsLeft / 60)}:{String(restSecondsLeft % 60).padStart(2, '0')}
+                    </span>
+                  ) : (
+                    <span>Pauză serii</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  {[60, 75, 90].map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setRestSecondsLeft(sec)}
+                      className="rounded-lg bg-[#FAF6EC] px-2 py-1 text-[10px] font-bold text-[#4E4136] hover:bg-[#E2D4BA] tabular-nums"
+                    >
+                      {sec}s
+                    </button>
+                  ))}
+                  {restSecondsLeft > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRestSecondsLeft(0)}
+                      className="rounded-lg bg-[#2C241E] p-1 text-white"
+                      aria-label="Resetează pauza"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Notiță opțională (ex. formă curată, crescut greutatea la ramat)..."
-                className="w-full rounded-xl border border-[#D4C4A6] bg-white px-3 py-2 text-xs text-[#2C241E]"
-              />
-
-              <button
-                type="button"
-                onClick={handleSaveWorkout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#A6543A] px-4 py-3 text-sm font-bold text-[#FFF9F0] shadow-md transition hover:bg-[#8E452E] active:scale-[0.99]"
-              >
-                <Dumbbell className="h-4 w-4" />
-                Salvează Antrenamentul (+35 Piatră)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {tab === 'back' && (
-        <div className="space-y-3">
-          {/* Interactive Step-by-Step Guided 10-Minute Back Routine Player */}
-          <LiveBackRoutineCoach
-            alreadyDoneToday={Boolean(todayLog.habits.back_routine)}
-            onComplete={handleFinishBackRoutine}
-          />
-
-          <div className="rounded-2xl border border-[#355E43]/40 bg-[#E8EFE5] p-3.5 text-xs text-[#264230]">
-            <strong>Rutina zilnică de 10 minute pentru spate & postură (Capitolul 5):</strong> Se face în fiecare
-            dimineață imediat după 500 ml apă — deblochează coloana și elimină durerile de spate.
-          </div>
-
-          {BACK_ROUTINE_EXERCISES.map((ex) => {
-            const done = Boolean(backChecked[ex.id]);
-            return (
-              <button
-                key={ex.id}
-                type="button"
-                onClick={() => setBackChecked((prev) => ({ ...prev, [ex.id]: !prev[ex.id] }))}
-                className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition ${
-                  done ? 'border-[#355E43] bg-[#E3ECDF]' : 'border-[#D8CAB0] bg-[#FAF6EC]'
-                }`}
-              >
-                <div
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    done ? 'bg-[#355E43] text-white' : 'bg-[#E5D9C2] text-[#4E4136]'
-                  }`}
-                >
-                  {done ? <Check className="h-3.5 w-3.5" /> : ex.order}
-                </div>
-                <div className="flex-1">
+              {/* Fitronic D6000 Card (strictly Nivel 1–20 — NO percentages!) */}
+              {sessionPlan.hasTreadmill && (
+                <div className="space-y-2 rounded-2xl border border-[#B8CDD6] bg-[#EDF5F7] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#2C241E]">{ex.name}</span>
-                    <span className="rounded-full bg-[#EFE7D6] px-2 py-0.5 text-[11px] font-bold text-[#6E563B]">
-                      {ex.reps}
+                    <span className="text-xs font-extrabold text-[#1E4456]">Bandă Fitronic D6000</span>
+                    <span className="rounded-full bg-[#3A6F8F] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                      Nivel {fitronicLevel} / 20
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#5C4E42]">{ex.cue}</p>
+                  {sessionPlan.treadmillPrescription && (
+                    <p className="text-[11px] font-semibold leading-snug text-[#2E576B]">
+                      {sessionPlan.treadmillPrescription}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-[#456370]">Înclinație (Nivel 1–20)</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        step={1}
+                        value={fitronicLevel}
+                        onChange={(e) => setFitronicLevel(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+                        className="mt-0.5 w-full rounded-lg border border-[#B8CDD6] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E4456] tabular-nums"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-[#456370]">Distanță (km)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.1}
+                        value={fitronicKm}
+                        onChange={(e) => setFitronicKm(Math.max(0, Number(e.target.value) || 0))}
+                        className="mt-0.5 w-full rounded-lg border border-[#B8CDD6] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E4456] tabular-nums"
+                      />
+                    </label>
+                  </div>
                 </div>
-              </button>
-            );
-          })}
+              )}
 
-          <button
-            type="button"
-            onClick={handleFinishBackRoutine}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold shadow-sm transition ${
-              todayLog.habits.back_routine
-                ? 'bg-[#355E43] text-white'
-                : 'bg-[#2C241E] text-[#F6ECE0] hover:bg-[#3F342C]'
-            }`}
-          >
-            <Play className="h-4 w-4" />
-            {todayLog.habits.back_routine
-              ? 'Rutina de spate bifată azi ✓'
-              : 'Finalizează Rutina de 10 min (+14 Piatră)'}
-          </button>
+              {/* Exercise Cards with Live Plate Calculator & Double Progression */}
+              <div className="space-y-2">
+                {loggedExercises.map((ex, exIdx) => {
+                  const pres = prescriptions[exIdx];
+                  if (!pres) return null;
+                  const spec = pres.spec;
+                  const isCueOpen = expandedCueId === `${spec.id}-${exIdx}`;
+                  const activePlatesVal = ex.sets[0]?.weightKg ?? pres.suggestedPlatesKg;
+                  const livePlatePlan = calculatePlateLoading(spec.equipment, activePlatesVal, equipmentConfig);
+
+                  return (
+                    <div
+                      key={`${spec.id}-${exIdx}`}
+                      className="space-y-2 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3"
+                    >
+                      {/* Exercise Header */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold leading-snug text-[#2C241E]">
+                            {exIdx + 1}. {spec.name}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-[9.5px] font-bold">
+                            <span className="rounded bg-[#EFE7D6] px-1.5 py-0.5 text-[#5C4E42]">
+                              {spec.benchAngle}
+                            </span>
+                            <span className="rounded bg-[#EFE7D6] px-1.5 py-0.5 text-[#5C4E42] tabular-nums">
+                              {spec.sets}×{spec.repsLabel}
+                            </span>
+                            <span className="rounded bg-[#EFE7D6] px-1.5 py-0.5 text-[#5C4E42] tabular-nums">
+                              Tempo {spec.tempo}
+                            </span>
+                            <span className="rounded bg-[#EFE7D6] px-1.5 py-0.5 text-[#5C4E42]">
+                              {spec.rir}
+                            </span>
+                            {spec.fitronicLevel && (
+                              <span className="rounded bg-[#DCECF2] px-1.5 py-0.5 text-[#244E63]">
+                                {spec.fitronicLevel}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedCueId(isCueOpen ? null : `${spec.id}-${exIdx}`)}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFE7D6] text-[#5C4E42] hover:bg-[#E2D4BA]"
+                          aria-label="Indicații tehnice"
+                          title="Indicații tehnice"
+                        >
+                          {isCueOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <Info className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+
+                      {/* Smart Plate Calculator Badge (Exact Home Inventory!) */}
+                      {spec.equipment !== 'bodyweight' && spec.equipment !== 'treadmill' && (
+                        <div className="rounded-xl bg-[#EFE7D6] px-2.5 py-1.5 text-[10.5px] font-bold text-[#3C3026] tabular-nums">
+                          {livePlatePlan.badgeText}
+                          {livePlatePlan.tip && (
+                            <div className="mt-0.5 text-[10px] font-medium text-[#7A5622]">{livePlatePlan.tip}</div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Double Progression / Knee-Safety Auto-Regulation Badge */}
+                      {pres.progressionBadge && (
+                        <div
+                          className={`rounded-lg px-2.5 py-1 text-[10.5px] font-bold ${
+                            pres.progressionStatus === 'progress_up'
+                              ? 'bg-[#DCECE0] text-[#225233]'
+                              : pres.progressionStatus === 'ceiling_tempo'
+                                ? 'bg-[#F8E9C8] text-[#7D5116]'
+                                : pres.progressionStatus === 'knee_hold'
+                                  ? 'bg-[#FCE4DF] text-[#8E3529]'
+                                  : 'bg-[#ECE5F4] text-[#52436B]'
+                          }`}
+                        >
+                          {pres.progressionBadge}
+                        </div>
+                      )}
+
+                      {/* Expandable Technical Cue & Kneeling Mat Tip */}
+                      {isCueOpen && (
+                        <div className="rounded-xl bg-white/80 px-2.5 py-2 text-[11px] leading-relaxed text-[#4E4136]">
+                          <p>{spec.cue}</p>
+                          {pres.lastSummary && (
+                            <p className="mt-1 font-semibold text-[#355E43]">{pres.lastSummary}</p>
+                          )}
+                          {spec.kneelingMatTip && (
+                            <p className="mt-1 font-semibold text-[#8A6228]">
+                              Tip saltea: Îndoaie salteaua sub genunchi pentru confort.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Inline Set Rows */}
+                      {spec.equipment !== 'treadmill' && (
+                        <div className="space-y-1">
+                          {ex.sets.map((s, sIdx) => (
+                            <div
+                              key={s.setNumber}
+                              className={`grid items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs ${
+                                spec.equipment === 'bodyweight' || spec.equipment === 'fixed-2kg'
+                                  ? 'grid-cols-[28px_1fr_32px]'
+                                  : 'grid-cols-[28px_1fr_1fr_32px]'
+                              } ${s.done ? 'bg-[#E3ECDF]' : 'bg-white'}`}
+                            >
+                              <span className="text-[10.5px] font-extrabold text-[#6B5B4D] tabular-nums">
+                                S{s.setNumber}
+                              </span>
+
+                              {spec.equipment !== 'bodyweight' && spec.equipment !== 'fixed-2kg' && (
+                                <label className="flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={spec.equipment === 'two-dumbbells' ? 10 : 20}
+                                    step={2}
+                                    value={s.weightKg}
+                                    onChange={(e) =>
+                                      updateSetField(exIdx, sIdx, 'weightKg', Math.max(0, Number(e.target.value) || 0))
+                                    }
+                                    className="w-full rounded-lg border border-[#D4C4A6] bg-[#FAF6EC] px-2 py-1 text-center text-xs font-bold text-[#2C241E] tabular-nums"
+                                  />
+                                  <span className="shrink-0 text-[9.5px] font-bold text-[#6B5B4D]">kg</span>
+                                </label>
+                              )}
+
+                              <label className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={120}
+                                  value={s.reps}
+                                  onChange={(e) =>
+                                    updateSetField(exIdx, sIdx, 'reps', Math.max(1, Number(e.target.value) || 1))
+                                  }
+                                  className="w-full rounded-lg border border-[#D4C4A6] bg-[#FAF6EC] px-2 py-1 text-center text-xs font-bold text-[#2C241E] tabular-nums"
+                                />
+                                <span className="shrink-0 text-[9.5px] font-bold text-[#6B5B4D]">rep</span>
+                              </label>
+
+                              <button
+                                type="button"
+                                onClick={() => updateSetField(exIdx, sIdx, 'done', !s.done)}
+                                className={`flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+                                  s.done
+                                    ? 'border-[#355E43] bg-[#355E43] text-white'
+                                    : 'border-[#C8B99D] bg-[#FAF6EC] text-transparent hover:border-[#355E43]'
+                                }`}
+                                aria-label={`Bifează seria ${s.setNumber}`}
+                              >
+                                <Check className="h-3.5 w-3.5 stroke-[3]" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Knee Safety Toggle + Duration + Save Session */}
+              <div className="space-y-2.5 rounded-2xl border border-[#C8AE82] bg-[#EFE7D6] p-3">
+                <button
+                  type="button"
+                  onClick={() => setKneePainFree((v) => !v)}
+                  className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    kneePainFree
+                      ? 'border-[#355E43]/40 bg-[#E3ECDF] text-[#224A30]'
+                      : 'border-[#B65F36] bg-[#FBE7E1] text-[#8E3529]'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4" />
+                    {kneePainFree
+                      ? 'Genunchi 100% confortabili ✓'
+                      : 'Disconfort ușor genunchi (menține greutatea data viitoare)'}
+                  </span>
+                </button>
+
+                <div className="grid grid-cols-[96px_1fr] gap-2">
+                  <label className="block">
+                    <span className="text-[10px] font-bold text-[#5C4E42]">Durată (min)</span>
+                    <input
+                      type="number"
+                      min={5}
+                      max={180}
+                      value={durationMin}
+                      onChange={(e) => setDurationMin(Math.max(5, Number(e.target.value) || 45))}
+                      className="mt-0.5 w-full rounded-xl border border-[#D4C4A6] bg-white px-2.5 py-1.5 text-xs font-bold text-[#2C241E] tabular-nums"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-[10px] font-bold text-[#5C4E42]">Notiță scurtă (opțional)</span>
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Ex: tehnică super curată, energie bună..."
+                      className="mt-0.5 w-full rounded-xl border border-[#D4C4A6] bg-white px-2.5 py-1.5 text-xs text-[#2C241E]"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOpenStage('cooldown')}
+                    className="rounded-xl border border-[#355E43]/40 bg-[#FAF6EC] px-3 py-2.5 text-xs font-bold text-[#355E43]"
+                  >
+                    3. Elasticitate →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveSession}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#355E43] py-2.5 text-xs font-extrabold text-white shadow transition hover:bg-[#294B35] active:scale-[0.99]"
+                  >
+                    <Check className="h-4 w-4 stroke-[3]" />
+                    Salvează Sesiunea #{sessionPlan.sessionNumber}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STAGE 3: ELASTICITY & COOLDOWN */}
+          {openStage === 'cooldown' && (
+            <div className="space-y-2 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-display text-xs font-bold text-[#2C241E]">{sessionPlan.cooldownTitle}</h4>
+                <span className="text-[10px] font-bold text-[#355E43] tabular-nums">
+                  {cooldownDoneCount}/{sessionPlan.cooldownSteps.length}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {sessionPlan.cooldownSteps.map((step) => {
+                  const checked = Boolean(cooldownChecked[step.id]);
+                  return (
+                    <div
+                      key={step.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs ${
+                        checked ? 'border-[#355E43]/40 bg-[#E3ECDF]' : 'border-[#E2D6C0] bg-white'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setCooldownChecked((prev) => ({ ...prev, [step.id]: !prev[step.id] }))}
+                        className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                      >
+                        <div
+                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                            checked ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A]'
+                          }`}
+                        >
+                          {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                        </div>
+                        <div className="min-w-0">
+                          <div className={`font-semibold leading-snug ${checked ? 'text-[#285236] line-through' : 'text-[#2C241E]'}`}>
+                            {step.label}
+                          </div>
+                          {step.kneelingMatTip && (
+                            <div className="mt-0.5 text-[10px] text-[#7A5E3B]">
+                              Îndoaie salteaua sub genunchi pentru confort.
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span className="text-[10px] font-bold text-[#6B5B4D] tabular-nums">{step.durationOrReps}</span>
+                        {step.timerSec && (
+                          <button
+                            type="button"
+                            onClick={() => startStepTimer(step)}
+                            className="rounded-lg bg-[#EFE7D6] p-1 text-[#355E43] hover:bg-[#DFD2BA]"
+                            title="Pornește timer"
+                          >
+                            <Timer className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSaveSession}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#355E43] py-2.5 text-xs font-extrabold text-white shadow transition hover:bg-[#294B35]"
+              >
+                <Check className="h-4 w-4 stroke-[3]" />
+                Finalizează & Salvează Sesiunea #{sessionPlan.sessionNumber}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
+      {/* TAB 5 — ISTORIC SESIUNI & ZILE DE PAUZĂ */}
       {tab === 'history' && (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
+          {/* Quick Queue Jump & Rest Days Count */}
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-[11px] tabular-nums">
+            <span>
+              <strong className="text-[#2C241E]">{state.workouts.length}</strong> sesiuni ·{' '}
+              <strong className="text-[#355E43]">{programState.restDaysLogged.length}</strong> zile pauză
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const nextNum = Math.min(TOTAL_SESSIONS_2027, programState.currentSessionNumber + 1);
+                updateWorkoutProgramState({ currentSessionNumber: nextNum });
+              }}
+              className="rounded-lg bg-[#FAF6EC] px-2 py-1 text-[10px] font-bold text-[#5C4E42] hover:bg-[#E2D4BA]"
+              title="Sari la următoarea sesiune din coadă"
+            >
+              Sari la #{Math.min(TOTAL_SESSIONS_2027, programState.currentSessionNumber + 1)} →
+            </button>
+          </div>
+
           {volumeChartData.length >= 2 && (
-            <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3.5">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#2C241E]">
-                <Activity className="h-4 w-4 text-[#A6543A]" /> Evoluție Volum Ridicat (kg / sesiune)
+            <div className="rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#2C241E]">
+                <TrendingUp className="h-3.5 w-3.5 text-[#A6543A]" /> Evoluție Volum Ridicat (kg)
               </div>
-              <div className="h-40 w-full">
+              <div className="h-36 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={volumeChartData}>
-                    <defs>
-                      <linearGradient id="volGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#A6543A" stopOpacity={0.45} />
-                        <stop offset="95%" stopColor="#A6543A" stopOpacity={0.04} />
-                      </linearGradient>
-                    </defs>
                     <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#6B5B4D' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#6B5B4D' }} width={40} />
+                    <YAxis tick={{ fontSize: 10, fill: '#6B5B4D' }} width={36} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#2C241E',
-                        border: 'none',
-                        borderRadius: '10px',
-                        color: '#F6F1E5',
-                        fontSize: '12px',
+                        backgroundColor: '#FAF6EC',
+                        border: '1px solid #C6B698',
+                        borderRadius: 12,
+                        fontSize: 11,
                       }}
                     />
-                    <Area type="monotone" dataKey="vol" stroke="#A6543A" strokeWidth={2} fill="url(#volGrad)" />
+                    <Area type="monotone" dataKey="vol" name="Volum (kg)" stroke="#A6543A" fill="#A6543A" fillOpacity={0.2} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -876,77 +1319,63 @@ export const BarracksModule: React.FC = () => {
           )}
 
           {state.workouts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#CDBEA3] bg-[#FAF6EC] p-6 text-center text-xs text-[#6B5B4D]">
-              Nu ai încă antrenamente înregistrate. Pornește primul antrenament Upper A / Lower A / Bandă și
-              ridică Cazarma din Valea Cetății!
+            <div className="rounded-2xl border border-dashed border-[#C6B698] bg-[#FAF6EC] p-5 text-center text-xs text-[#6B5B4D]">
+              <Activity className="mx-auto mb-1.5 h-6 w-6 text-[#A6543A]/60" />
+              Nicio sesiune salvată încă. Începe cu <strong>Sesiunea #1 / 260</strong> din primul tab!
             </div>
           ) : (
             <div className="space-y-2">
               {state.workouts.map((w) => (
                 <div
                   key={w.id}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] p-3"
+                  className="flex items-start justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] p-3 text-xs"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-[#2C241E]">
-                      <span>{w.title}</span>
-                      {w.prBrokenNames && w.prBrokenNames.length > 0 && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#D8A754] px-2 py-0.5 text-[10px] font-extrabold text-[#1E150D]">
-                          <Trophy className="h-3 w-3" /> PR!
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {w.sessionNumber && (
+                        <span className="rounded bg-[#2C241E] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#F5D692] tabular-nums">
+                          #{w.sessionNumber}
+                        </span>
+                      )}
+                      <strong className="text-[#2C241E]">{w.title}</strong>
+                      {w.isDeload && (
+                        <span className="rounded bg-[#ECE5F4] px-1.5 py-0.5 text-[9px] font-bold text-[#52436B]">
+                          Deload
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#6B5B4D] tabular-nums">
-                      <span>{w.date}</span>
-                      <span>· {w.durationMin} min</span>
-                      {w.totalVolumeKg > 0 && <span>· {w.totalVolumeKg.toLocaleString('ro-RO')} kg</span>}
-                      {w.treadmillKm ? <span>· {w.treadmillKm} km</span> : null}
-                      {w.kneePainFree && <span className="font-semibold text-[#355E43]">· Genunchi OK</span>}
+                    <div className="mt-0.5 text-[11px] text-[#6B5B4D] tabular-nums">
+                      {w.date} · {w.durationMin}m
+                      {w.totalVolumeKg > 0 ? ` · ${w.totalVolumeKg.toLocaleString('ro-RO')} kg` : ''}
+                      {w.treadmillKm ? ` · D6000 ${w.treadmillKm} km` : ''}
+                      {w.treadmillIncline ? ` (Nivel ${w.treadmillIncline})` : ''}
                     </div>
-                    {w.notes && <p className="mt-1 text-xs italic text-[#5C4E42]">„{w.notes}”</p>}
+                    {w.prBrokenNames && w.prBrokenNames.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {w.prBrokenNames.map((pr, idx) => (
+                          <span
+                            key={idx}
+                            className="inline-flex items-center gap-0.5 rounded-full bg-[#F7E6C2] px-2 py-0.5 text-[9.5px] font-extrabold text-[#7D5118]"
+                          >
+                            <Sparkles className="h-2.5 w-2.5" /> PR: {pr}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {w.notes && <p className="mt-1 italic text-[#5C4E42]">„{w.notes}”</p>}
                   </div>
                   <button
                     type="button"
                     onClick={() => deleteWorkout(w.id)}
-                    className="rounded-lg p-1.5 text-[#9C7D6B] hover:bg-[#EFE2D8] hover:text-[#9A3A29]"
-                    aria-label="Șterge antrenament"
+                    className="rounded-lg p-1.5 text-[#8A7A68] hover:bg-[#F5DFDC] hover:text-[#8E3529]"
+                    aria-label="Șterge sesiunea"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {tab === 'guide' && (
-        <div className="space-y-3">
-          <div className="rounded-xl border border-[#C69A52]/50 bg-[#F7EDD8] p-3 text-xs leading-relaxed text-[#4C3A21]">
-            <Award className="mr-1.5 inline h-4 w-4 text-[#A97A38]" />
-            <strong>Regula de progresie (Cap. 4.4):</strong> Când atingi limita superioară a repetărilor la toate
-            seriile cu formă curată (ex. 3×10), data viitoare crești cu <strong>1–2 kg</strong>. Pauză: 90–120s la
-            exercițiile mari, 60s la izolare.
-          </div>
-          {WORKOUT_TEMPLATES.filter((t) => !t.isCardio).map((tpl) => (
-            <div key={tpl.id} className="space-y-1.5">
-              <h5 className="font-display text-xs font-bold uppercase tracking-wider text-[#5C4E42]">
-                {tpl.dayLabel} — {tpl.title}
-              </h5>
-              {tpl.exercises.map((ex) => (
-                <div key={ex.id} className="rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#2C241E]">{ex.name}</span>
-                    <span className="text-[11px] font-bold text-[#8A5434]">
-                      {ex.sets} × {ex.repsLabel}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] font-semibold text-[#355E43]">{ex.safetyNote}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#5C4E42]">{ex.stepByStep}</p>
-                </div>
-              ))}
-            </div>
-          ))}
         </div>
       )}
     </div>

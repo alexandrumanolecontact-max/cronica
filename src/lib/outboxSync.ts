@@ -236,6 +236,29 @@ export function mergeUserProfiles(local: UserProfile, remote: UserProfile): User
     reminderSettings: remoteIsNewer
       ? remote.reminderSettings ?? local.reminderSettings
       : local.reminderSettings ?? remote.reminderSettings,
+    workoutProgramState: (() => {
+      const lp = local.workoutProgramState;
+      const rp = remote.workoutProgramState;
+      if (!lp && !rp) return undefined;
+      if (!lp) return rp;
+      if (!rp) return lp;
+      const completed = Array.from(
+        new Set([...(lp.completedSessionNumbers || []), ...(rp.completedSessionNumbers || [])])
+      ).sort((a, b) => a - b);
+      const restDays = Array.from(
+        new Set([...(lp.restDaysLogged || []), ...(rp.restDaysLogged || [])])
+      ).sort();
+      return {
+        currentSessionNumber: Math.min(
+          260,
+          Math.max(lp.currentSessionNumber || 1, rp.currentSessionNumber || 1)
+        ),
+        completedSessionNumbers: completed,
+        restDaysLogged: restDays,
+        dumbbellHandleKg: remoteIsNewer ? rp.dumbbellHandleKg : lp.dumbbellHandleKg,
+        ezBarKg: remoteIsNewer ? rp.ezBarKg : lp.ezBarKg,
+      };
+    })(),
     updatedAt: remoteIsNewer ? remote.updatedAt : local.updatedAt,
   };
 }
@@ -568,6 +591,7 @@ function toSqlRow(table: SyncTableName, userId: string, entity: unknown, updated
         custom_meal_overrides: p.customMealOverrides || {},
         target_wake_time: p.targetWakeTime || '06:30',
         reminder_settings: p.reminderSettings ?? null,
+        workout_program_state: p.workoutProgramState ?? null,
         updated_at: updatedAt,
       };
     }
@@ -622,6 +646,13 @@ function toSqlRow(table: SyncTableName, userId: string, entity: unknown, updated
         knee_pain_free: w.kneePainFree ?? true,
         exercises: w.exercises || [],
         pr_broken_names: w.prBrokenNames || [],
+        session_number: clampInt(w.sessionNumber, 1, 260),
+        session_type: w.sessionType ?? null,
+        cycle_number: clampInt(w.cycleNumber, 1, 52),
+        phase_number: clampInt(w.phaseNumber, 1, 4),
+        is_deload: Boolean(w.isDeload),
+        warmup_done: Boolean(w.warmupDone),
+        cooldown_done: Boolean(w.cooldownDone),
         notes: w.notes ?? '',
         created_at: w.createdAt || updatedAt,
         updated_at: updatedAt,
@@ -972,6 +1003,7 @@ export function mergeRemoteDeltaIntoLocal(
       customMealOverrides: r.custom_meal_overrides || {},
       targetWakeTime: r.target_wake_time || '06:30',
       reminderSettings: r.reminder_settings || undefined,
+      workoutProgramState: r.workout_program_state || undefined,
       updatedAt: r.updated_at,
     };
     profile = mergeUserProfiles(local.profile, remoteProfile);
@@ -1094,6 +1126,13 @@ export function mergeRemoteDeltaIntoLocal(
           kneePainFree: r.knee_pain_free ?? true,
           exercises: Array.isArray(r.exercises) ? r.exercises : [],
           prBrokenNames: Array.isArray(r.pr_broken_names) && r.pr_broken_names.length > 0 ? r.pr_broken_names : undefined,
+          sessionNumber: r.session_number !== null && r.session_number !== undefined ? Number(r.session_number) : undefined,
+          sessionType: r.session_type || undefined,
+          cycleNumber: r.cycle_number !== null && r.cycle_number !== undefined ? Number(r.cycle_number) : undefined,
+          phaseNumber: r.phase_number !== null && r.phase_number !== undefined ? (Number(r.phase_number) as 1 | 2 | 3 | 4) : undefined,
+          isDeload: typeof r.is_deload === 'boolean' ? r.is_deload : undefined,
+          warmupDone: typeof r.warmup_done === 'boolean' ? r.warmup_done : undefined,
+          cooldownDone: typeof r.cooldown_done === 'boolean' ? r.cooldown_done : undefined,
           notes: r.notes || undefined,
           createdAt: r.created_at || r.updated_at,
           updatedAt: r.updated_at,

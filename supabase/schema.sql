@@ -15,7 +15,7 @@
 -- 1. User Profile, Settings & Checklists (lightweight row — no nested arrays!)
 create table if not exists public.cronica_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  schema_version integer not null default 8,
+  schema_version integer not null default 9,
   display_name text not null default 'Cronicar',
   city_name text not null default 'Valea Cetății',
   location text not null default 'Iași, România',
@@ -35,17 +35,19 @@ create table if not exists public.cronica_profiles (
   custom_meal_overrides jsonb not null default '{}'::jsonb,
   target_wake_time text default '06:30',
   reminder_settings jsonb,
+  workout_program_state jsonb,
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 
--- Safe column upgrades if user ran v4/v5/v6/v7 schema previously
+-- Safe column upgrades if user ran v4/v5/v6/v7/v8 schema previously
 alter table public.cronica_profiles
   add column if not exists chronicle_postscripts jsonb not null default '{}'::jsonb,
   add column if not exists fitness_plan jsonb,
   add column if not exists custom_meal_overrides jsonb not null default '{}'::jsonb,
   add column if not exists target_wake_time text default '06:30',
-  add column if not exists reminder_settings jsonb;
+  add column if not exists reminder_settings jsonb,
+  add column if not exists workout_program_state jsonb;
 
 -- 2. Daily Logs (1 row per calendar day per user — field-level mergeable!)
 create table if not exists public.daily_logs (
@@ -114,12 +116,29 @@ create table if not exists public.workouts (
   knee_pain_free boolean not null default true,
   exercises jsonb not null default '[]'::jsonb,
   pr_broken_names jsonb not null default '[]'::jsonb,
+  session_number smallint check (session_number between 1 and 260),
+  session_type text check (session_type in ('A', 'B', 'C', 'D', 'E')),
+  cycle_number smallint check (cycle_number between 1 and 52),
+  phase_number smallint check (phase_number between 1 and 4),
+  is_deload boolean default false,
+  warmup_done boolean default false,
+  cooldown_done boolean default false,
   notes text default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
   primary key (user_id, id)
 );
+
+-- Safe column upgrades for existing workouts tables (v4..v8 → v9)
+alter table public.workouts
+  add column if not exists session_number smallint,
+  add column if not exists session_type text,
+  add column if not exists cycle_number smallint,
+  add column if not exists phase_number smallint,
+  add column if not exists is_deload boolean default false,
+  add column if not exists warmup_done boolean default false,
+  add column if not exists cooldown_done boolean default false;
 
 -- 4. Books (Goodreads shelf with chapter notes & favorite quotes)
 create table if not exists public.books (

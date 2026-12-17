@@ -1,4 +1,5 @@
 import type { TravelLogEntry, TravelMode } from '../types/cronica';
+import { getTodayISO } from '../engine/cityEngine';
 
 // Reference European & Romanian cities for clean automatic coordinate-to-city labeling
 const KNOWN_CITIES: { name: string; country: string; lat: number; lng: number; radiusKm: number }[] = [
@@ -83,10 +84,15 @@ function parseLatLngString(str: string | undefined): [number, number] | null {
 }
 
 function isoDateFromTimestamp(ts: string | number | undefined): string {
-  if (!ts) return new Date().toISOString().slice(0, 10);
+  if (!ts) return getTodayISO();
   const dt = new Date(typeof ts === 'number' ? ts : ts);
-  if (Number.isNaN(dt.getTime())) return new Date().toISOString().slice(0, 10);
-  return dt.toISOString().slice(0, 10);
+  if (Number.isNaN(dt.getTime())) return getTodayISO();
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Bucharest',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(dt);
 }
 
 function uid(prefix: string, idx: number): string {

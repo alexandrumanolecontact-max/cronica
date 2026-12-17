@@ -140,6 +140,16 @@ export interface LoggedExercise {
   readyToProgress?: boolean;
 }
 
+export type SessionType2027 = 'A' | 'B' | 'C' | 'D' | 'E';
+
+export interface WorkoutProgramState {
+  currentSessionNumber: number; // 1..260
+  completedSessionNumbers: number[];
+  restDaysLogged: string[]; // YYYY-MM-DD (Europe/Bucharest)
+  dumbbellHandleKg: number; // default 1.5 kg per handle
+  ezBarKg: number; // default 5.5 kg empty EZ-bar
+}
+
 export interface WorkoutEntry {
   id: string;
   date: string;
@@ -152,6 +162,14 @@ export interface WorkoutEntry {
   kneePainFree: boolean;
   exercises: LoggedExercise[];
   prBrokenNames?: string[];
+  /** v10.0 Session Queue 2027 (#1..#260) metadata */
+  sessionNumber?: number;
+  sessionType?: SessionType2027;
+  cycleNumber?: number;
+  phaseNumber?: 1 | 2 | 3 | 4;
+  isDeload?: boolean;
+  warmupDone?: boolean;
+  cooldownDone?: boolean;
   notes?: string;
   createdAt: string;
   updatedAt?: string;
@@ -519,6 +537,8 @@ export interface UserProfile {
   targetWakeTime?: string;
   /** v9.0 Smart Continuity Reminders & Daily Notifications configuration */
   reminderSettings?: ReminderSettings;
+  /** v10.0 Session Queue 2027 (#1..#260) + home equipment handle/bar weights */
+  workoutProgramState?: WorkoutProgramState;
   updatedAt?: string;
 }
 
