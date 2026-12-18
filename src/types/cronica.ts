@@ -91,6 +91,19 @@ export type HabitId =
   | 'evening_skincare'
   | 'reading_15min';
 
+export interface LoggedMealNutrition {
+  mealId: string;
+  title: string;
+  slotLabel: string;
+  kcal: number;
+  proteina: number;
+  carbohidrati: number;
+  grasimiTotale: number;
+  grasimiSaturate: number;
+  fibre: number;
+  loggedAt?: string;
+}
+
 export interface DailyLog {
   date: string; // YYYY-MM-DD
   planMode: 'A' | 'B';
@@ -116,7 +129,12 @@ export interface DailyLog {
   sunlightMin?: number;        // Minute lumină naturală / afară
   caloriesEst?: number;        // Kcal estimate/zi
   proteinGrams?: number;       // Grame proteină/zi
+  carbsGrams?: number;         // Grame carbohidrați/zi
+  fatGrams?: number;           // Grame grăsimi totale/zi
   saturatedFatGrams?: number;  // Grame grăsimi saturate/zi (anti-LDL)
+  fiberGrams?: number;         // Grame fibre/zi (longevitate Greger)
+  /** Snapshot exact cu valorile nutriționale ale fiecărei mese bifate în ziua respectivă */
+  mealsNutritionLog?: Record<string, LoggedMealNutrition>;
   caffeineCups?: number;       // Cafele / ceai verde
   locationTag?: string;        // ex. 'Iași — Acasă', 'Facultate', 'Eveniment Foto'
   dayTags?: string[];          // ex. ['productiv', 'sala_buna', 'cu_iubita']

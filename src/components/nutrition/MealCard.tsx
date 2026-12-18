@@ -232,43 +232,58 @@ export const MealCard: React.FC<MealCardProps> = ({
         )}
       </div>
 
-      {/* Footer: Strictly 1-person macros + 1-tap Copy for Gemini (ZERO Swap button) */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D7C0] pt-2.5">
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums">
-          <span className="rounded-lg bg-[#EFE7D6] px-2 py-0.5 text-[#2C241E]">
-            {meal.macroPer1Persoana.kcal} kcal
-          </span>
-          <span className="rounded-lg bg-[#E4EFE4] px-2 py-0.5 text-[#264E34]">
-            {meal.macroPer1Persoana.proteina}g P
-          </span>
-          <span className="rounded-lg bg-[#F5EAE2] px-2 py-0.5 text-[#8E3F1C]">
-            {meal.macroPer1Persoana.grasimiSaturate}g sat
-          </span>
-          {servings === 2 && (
-            <span className="text-[10px] font-semibold text-[#6B5B4D]">(consum 1 pers.)</span>
-          )}
+      {/* Footer: Strictly 1-person macros (all 6 values!) + 1-tap Copy for Gemini */}
+      <div className="mt-3 space-y-2 border-t border-[#E4D7C0] pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums">
+            <span className="rounded-lg bg-[#EFE7D6] px-2 py-0.5 text-[#2C241E]">
+              {meal.macroPer1Persoana.kcal} kcal
+            </span>
+            <span className="rounded-lg bg-[#E4EFE4] px-2 py-0.5 text-[#264E34]">
+              {meal.macroPer1Persoana.proteina}g P
+            </span>
+            <span className="rounded-lg bg-[#F5EAE2] px-2 py-0.5 text-[#8E3F1C]">
+              {meal.macroPer1Persoana.grasimiSaturate}g sat
+            </span>
+            {servings === 2 && (
+              <span className="text-[10px] font-semibold text-[#6B5B4D]">(1 pers.)</span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyGemini}
+            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+              copiedGemini
+                ? 'border-[#355E43] bg-[#355E43] text-white'
+                : 'border-[#C6B698] bg-white text-[#2C241E] hover:bg-[#EFE7D6]'
+            }`}
+            title="Copiază ingredientele, descrierea și condimentele ca să ceri rețeta pas cu pas în Gemini"
+          >
+            {copiedGemini ? (
+              <>
+                <Check className="h-3.5 w-3.5 stroke-[2.5]" /> Copiat ✓
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5 text-[#A97A38]" /> Copiază pt. Gemini
+              </>
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopyGemini}
-          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95 ${
-            copiedGemini
-              ? 'border-[#355E43] bg-[#355E43] text-white'
-              : 'border-[#C6B698] bg-white text-[#2C241E] hover:bg-[#EFE7D6]'
-          }`}
-          title="Copiază ingredientele, descrierea și condimentele ca să ceri rețeta pas cu pas în Gemini"
-        >
-          {copiedGemini ? (
-            <>
-              <Check className="h-3.5 w-3.5 stroke-[2.5]" /> Copiat ✓
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5 text-[#A97A38]" /> Copiază pt. Gemini
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] font-semibold text-[#6B5B4D] tabular-nums">
+          <span>
+            Carbs: <strong className="text-[#4C4035]">{meal.macroPer1Persoana.carbohidrati}g</strong>
+          </span>
+          <span>
+            Grăsimi:{' '}
+            <strong className="text-[#4C4035]">{meal.macroPer1Persoana.grasimiTotale}g</strong>
+          </span>
+          <span>
+            Fibre: <strong className="text-[#2E6340]">{meal.macroPer1Persoana.fibre}g</strong>
+          </span>
+        </div>
       </div>
     </div>
   );

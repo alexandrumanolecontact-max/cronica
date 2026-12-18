@@ -3,7 +3,8 @@ import weeksJson from '../data/nutrition/weeks.json';
 import seasonsJson from '../data/nutrition/seasons.json';
 import supplementsJson from '../data/nutrition/supplementsAndGreger.json';
 import { getDayOfWeekRo } from './cityEngine';
-import { makeLotPrefKey, makeSlotPrefKey } from '../lib/nutritionStorage';
+import { DEFAULT_NUTRITION_PREFS, makeLotPrefKey, makeSlotPrefKey } from '../lib/nutritionStorage';
+import type { DailyLog, LoggedMealNutrition } from '../types/cronica';
 import type {
   AggregatedIngredient,
   AisleName,
@@ -432,10 +433,21 @@ export function getResolvedDayPlan(
     (acc, s) => ({
       kcal: acc.kcal + s.meal.macroPer1Persoana.kcal,
       proteina: acc.proteina + s.meal.macroPer1Persoana.proteina,
+      carbohidrati: acc.carbohidrati + s.meal.macroPer1Persoana.carbohidrati,
+      grasimiTotale:
+        Math.round((acc.grasimiTotale + s.meal.macroPer1Persoana.grasimiTotale) * 10) / 10,
       grasimiSaturate:
         Math.round((acc.grasimiSaturate + s.meal.macroPer1Persoana.grasimiSaturate) * 10) / 10,
+      fibre: Math.round((acc.fibre + s.meal.macroPer1Persoana.fibre) * 10) / 10,
     }),
-    { kcal: 0, proteina: 0, grasimiSaturate: 0 }
+    {
+      kcal: 0,
+      proteina: 0,
+      carbohidrati: 0,
+      grasimiTotale: 0,
+      grasimiSaturate: 0,
+      fibre: 0,
+    }
   );
 
   return {
@@ -755,4 +767,157 @@ export function formatCycleShoppingAsText(
   }
 
   return lines.join('\n').trim();
+}
+
+/** Nutritional snapshot for the optional Strength Day Boost (+160 kcal clean carbs) */
+export const STRENGTH_BOOST_NUTRITION: LoggedMealNutrition = {
+  mealId: 'BOOST_FORTA',
+  title: 'Boost Carbohidrați Zi de Forță',
+  slotLabel: 'Boost Forță',
+  kcal: 160,
+  proteina: 3,
+  carbohidrati: 30,
+  grasimiTotale: 3.5,
+  grasimiSaturate: 0.6,
+  fibre: 3.0,
+};
+
+/**
+ * Resolves exact 1-person nutritional values for any meal completion key
+ * ('nut_mic_dejun', 'nut_pranz', 'nut_gustare', 'nut_cina', 'nut_boost', or direct mealId)
+ * on a given ISO date.
+ */
+export function resolveMealNutritionForKey(
+  mealKey: string,
+  isoDate: string
+): LoggedMealNutrition | null {
+  if (mealKey === 'nut_boost') return { ...STRENGTH_BOOST_NUTRITION };
+
+  const direct = MEALS_BY_ID[mealKey];
+  if (direct) {
+    return {
+      mealId: direct.id,
+      title: direct.titlu,
+      slotLabel: SLOT_LABELS[direct.categorie],
+      kcal: direct.macroPer1Persoana.kcal,
+      proteina: direct.macroPer1Persoana.proteina,
+      carbohidrati: direct.macroPer1Persoana.carbohidrati,
+      grasimiTotale: direct.macroPer1Persoana.grasimiTotale,
+      grasimiSaturate: direct.macroPer1Persoana.grasimiSaturate,
+      fibre: direct.macroPer1Persoana.fibre,
+    };
+  }
+
+  const slotMap: Record<string, MealCategory> = {
+    nut_mic_dejun: 'mic_dejun',
+    nut_pranz: 'pranz',
+    nut_gustare: 'gustare',
+    nut_cina: 'cina',
+  };
+  const slot = slotMap[mealKey];
+  if (!slot) return null;
+
+  const weekNum = getWeekNumberOfYear(isoDate);
+  const dayKey = getDayKeyFromISO(isoDate);
+  const season = getSeasonForDate(isoDate);
+  const dayPlan = getResolvedDayPlan(weekNum, dayKey, DEFAULT_NUTRITION_PREFS, season);
+  const resolved = dayPlan.slots.find((s) => s.slot === slot);
+  if (!resolved) return null;
+
+  return {
+    mealId: resolved.meal.id,
+    title: resolved.meal.titlu,
+    slotLabel: resolved.slotLabel,
+    kcal: resolved.meal.macroPer1Persoana.kcal,
+    proteina: resolved.meal.macroPer1Persoana.proteina,
+    carbohidrati: resolved.meal.macroPer1Persoana.carbohidrati,
+    grasimiTotale: resolved.meal.macroPer1Persoana.grasimiTotale,
+    grasimiSaturate: resolved.meal.macroPer1Persoana.grasimiSaturate,
+    fibre: resolved.meal.macroPer1Persoana.fibre,
+  };
+}
+
+export interface DailyNutritionResolvedTotals {
+  kcal: number;
+  proteina: number;
+  carbohidrati: number;
+  grasimiTotale: number;
+  grasimiSaturate: number;
+  fibre: number;
+  meals: LoggedMealNutrition[];
+  hasData: boolean;
+}
+
+/**
+ * Computes exact daily nutritional totals & per-meal breakdown for any DailyLog
+ * (prefers saved `mealsNutritionLog`, seamlessly backfills from fixed plan if meals were
+ * ticked before v2.1, or falls back to manual `caloriesEst`/`proteinGrams` if logged directly).
+ */
+export function resolveDailyNutritionSummary(
+  log: DailyLog | undefined,
+  isoDate: string
+): DailyNutritionResolvedTotals {
+  if (!log) {
+    return {
+      kcal: 0,
+      proteina: 0,
+      carbohidrati: 0,
+      grasimiTotale: 0,
+      grasimiSaturate: 0,
+      fibre: 0,
+      meals: [],
+      hasData: false,
+    };
+  }
+
+  const orderedKeys = ['nut_mic_dejun', 'nut_pranz', 'nut_gustare', 'nut_cina', 'nut_boost'];
+  const map: Record<string, LoggedMealNutrition> = { ...(log.mealsNutritionLog || {}) };
+
+  // Seamless backfill for meals checked before this update
+  for (const k of log.mealsCompleted || []) {
+    if (!map[k]) {
+      const inferred = resolveMealNutritionForKey(k, isoDate);
+      if (inferred) map[k] = inferred;
+    }
+  }
+
+  const keysPresent = [
+    ...orderedKeys.filter((k) => Boolean(map[k])),
+    ...Object.keys(map).filter((k) => !orderedKeys.includes(k)),
+  ];
+  const meals = keysPresent.map((k) => map[k]);
+
+  if (meals.length > 0) {
+    const kcal = Math.round(meals.reduce((s, m) => s + m.kcal, 0));
+    const proteina = Math.round(meals.reduce((s, m) => s + m.proteina, 0));
+    const carbohidrati = Math.round(meals.reduce((s, m) => s + m.carbohidrati, 0));
+    const grasimiTotale = Math.round(meals.reduce((s, m) => s + m.grasimiTotale, 0) * 10) / 10;
+    const grasimiSaturate = Math.round(meals.reduce((s, m) => s + m.grasimiSaturate, 0) * 10) / 10;
+    const fibre = Math.round(meals.reduce((s, m) => s + m.fibre, 0) * 10) / 10;
+    return {
+      kcal,
+      proteina,
+      carbohidrati,
+      grasimiTotale,
+      grasimiSaturate,
+      fibre,
+      meals,
+      hasData: kcal > 0 || proteina > 0,
+    };
+  }
+
+  const hasManual =
+    (typeof log.caloriesEst === 'number' && log.caloriesEst > 0) ||
+    (typeof log.proteinGrams === 'number' && log.proteinGrams > 0);
+
+  return {
+    kcal: log.caloriesEst || 0,
+    proteina: log.proteinGrams || 0,
+    carbohidrati: log.carbsGrams || 0,
+    grasimiTotale: log.fatGrams || 0,
+    grasimiSaturate: log.saturatedFatGrams || 0,
+    fibre: log.fiberGrams || 0,
+    meals: [],
+    hasData: hasManual,
+  };
 }

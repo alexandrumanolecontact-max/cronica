@@ -38,7 +38,10 @@ export interface MealIngredient {
 export interface MealMacros {
   kcal: number;
   proteina: number;
+  carbohidrati: number;
+  grasimiTotale: number;
   grasimiSaturate: number;
+  fibre: number;
 }
 
 export interface MealRecord {

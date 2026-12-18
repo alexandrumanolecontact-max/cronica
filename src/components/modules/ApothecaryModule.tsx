@@ -42,6 +42,7 @@ export const ApothecaryModule: React.FC = () => {
     setWaterMl,
     toggleGregerItem,
     toggleMealCompleted,
+    syncStrengthBoostNutrition,
     addMeasurement,
   } = useCronica();
 
@@ -178,14 +179,16 @@ export const ApothecaryModule: React.FC = () => {
   );
 
   const toggleStrengthBoost = useCallback(() => {
+    const nextActive = !prefs.strengthBoostCheckedByDate[activeDate];
     setPrefs((prev) => ({
       ...prev,
       strengthBoostCheckedByDate: {
         ...prev.strengthBoostCheckedByDate,
-        [activeDate]: !prev.strengthBoostCheckedByDate[activeDate],
+        [activeDate]: nextActive,
       },
     }));
-  }, [activeDate]);
+    syncStrengthBoostNutrition(nextActive, activeDate);
+  }, [activeDate, prefs.strengthBoostCheckedByDate, syncStrengthBoostNutrition]);
 
   const toggleBatchLotDone = useCallback((weekNum: number, cycle: CycleId) => {
     const key = makeLotPrefKey(weekNum, cycle);
@@ -343,7 +346,26 @@ export const ApothecaryModule: React.FC = () => {
           prefs={prefs}
           onOpenShoppingCycle={handleOpenShoppingCycle}
           onOpenBatchCycle={handleOpenBatchCycle}
-          onToggleMealCompleted={(completionKey) => toggleMealCompleted(completionKey, activeDate)}
+          onToggleMealCompleted={(completionKey) => {
+            const matched = todayPlan.slots.find((s) => s.completionKey === completionKey);
+            toggleMealCompleted(
+              completionKey,
+              activeDate,
+              matched
+                ? {
+                    mealId: matched.meal.id,
+                    title: matched.meal.titlu,
+                    slotLabel: matched.slotLabel,
+                    kcal: matched.meal.macroPer1Persoana.kcal,
+                    proteina: matched.meal.macroPer1Persoana.proteina,
+                    carbohidrati: matched.meal.macroPer1Persoana.carbohidrati,
+                    grasimiTotale: matched.meal.macroPer1Persoana.grasimiTotale,
+                    grasimiSaturate: matched.meal.macroPer1Persoana.grasimiSaturate,
+                    fibre: matched.meal.macroPer1Persoana.fibre,
+                  }
+                : undefined
+            );
+          }}
           onChangeSlotServings={(slot, lotCycle, servings) => {
             if (lotCycle) {
               setLotServings(currentWeekNum, lotCycle, servings);

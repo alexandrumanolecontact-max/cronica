@@ -31,6 +31,7 @@ import { useCronica } from '../../context/CronicaContext';
 import type { BuildingId } from '../../types/cronica';
 import { DAILY_HABITS } from '../../data/biblia2027';
 import { addDaysISO, computeCityState, getDayOfWeekRo, isDaySuccessful } from '../../engine/cityEngine';
+import { resolveDailyNutritionSummary } from '../../engine/nutritionEngine';
 import { CronicaPhoto } from '../CronicaPhoto';
 import { getExperienceMeta } from './TavernaView';
 
@@ -318,6 +319,8 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
     const daySuccess = Boolean(log && isDaySuccessful(log));
     const habitPercent = Math.round((habitsDone.length / DAILY_HABITS.length) * 100);
 
+    const dayNutrition = resolveDailyNutritionSummary(log, selectedDate);
+
     const hasTelemetry = Boolean(
       log &&
         (typeof log.moodScore === 'number' ||
@@ -368,6 +371,7 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
       dayExperiences,
       dayMeasurement,
       dayEvents,
+      dayNutrition,
       citySnapshot,
       habitsDone,
       habitsMissed,
@@ -810,22 +814,52 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
               </div>
             )}
 
-            {/* Nutrition Meals & Greger Checklist Badges */}
+            {/* Nutrition Meals, Per-Meal Macros & Greger Checklist */}
             {capsule.log &&
-              ((capsule.log.mealsCompleted && capsule.log.mealsCompleted.length > 0) ||
+              (capsule.dayNutrition.hasData ||
+                (capsule.log.mealsCompleted && capsule.log.mealsCompleted.length > 0) ||
                 (capsule.log.gregerItems && capsule.log.gregerItems.length > 0)) && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-[#EAE0CC] pt-1.5 text-[10.5px] font-semibold text-[#4E4136]">
-                  {capsule.log.mealsCompleted.length > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
-                      <Utensils className="h-3 w-3 text-[#355E43]" />
-                      Mese din plan: {capsule.log.mealsCompleted.length}/4
-                    </span>
-                  )}
-                  {capsule.log.gregerItems.length > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
-                      <Sparkles className="h-3 w-3 text-[#B57F2E]" />
-                      Protocol Greger: {capsule.log.gregerItems.length} bifate
-                    </span>
+                <div className="space-y-1.5 border-t border-[#EAE0CC] pt-2 text-[10.5px] font-semibold text-[#4E4136]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {capsule.log.mealsCompleted.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
+                        <Utensils className="h-3 w-3 text-[#355E43]" />
+                        Mese: {capsule.log.mealsCompleted.length}/4
+                      </span>
+                    )}
+                    {capsule.dayNutrition.hasData && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E5EFE2] px-2 py-0.5 font-bold text-[#254A31] tabular-nums">
+                        {capsule.dayNutrition.kcal} kcal · {capsule.dayNutrition.proteina}g P ·{' '}
+                        {capsule.dayNutrition.carbohidrati}g C · {capsule.dayNutrition.grasimiTotale}g G
+                        ({capsule.dayNutrition.grasimiSaturate}g sat.) · {capsule.dayNutrition.fibre}g
+                        fibre
+                      </span>
+                    )}
+                    {capsule.log.gregerItems.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE7D6] px-2 py-0.5">
+                        <Sparkles className="h-3 w-3 text-[#B57F2E]" />
+                        Greger: {capsule.log.gregerItems.length}
+                      </span>
+                    )}
+                  </div>
+
+                  {capsule.dayNutrition.meals.length > 0 && (
+                    <div className="space-y-1 pt-0.5">
+                      {capsule.dayNutrition.meals.map((m, idx) => (
+                        <div
+                          key={`${m.mealId}-${idx}`}
+                          className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-[#F5EFE2] px-2 py-1 text-[10px]"
+                        >
+                          <span className="min-w-0 truncate text-[#2C241E]">
+                            <strong className="text-[#355E43]">{m.slotLabel}:</strong> {m.title}
+                          </span>
+                          <span className="shrink-0 font-bold text-[#5C4E42] tabular-nums">
+                            {m.kcal} kcal · {m.proteina}g P · {m.carbohidrati}g C ·{' '}
+                            {m.grasimiTotale}g G ({m.grasimiSaturate}g sat) · {m.fibre}g F
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

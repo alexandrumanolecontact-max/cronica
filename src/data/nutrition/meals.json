@@ -19,7 +19,10 @@
       "macroPer1Persoana": {
         "kcal": 465,
         "proteina": 37,
-        "grasimiSaturate": 2
+        "grasimiSaturate": 2,
+        "carbohidrati": 50,
+        "grasimiTotale": 12.5,
+        "fibre": 11.5
       },
       "ingredientePer1Persoana": [
         {
@@ -75,7 +78,10 @@
       "macroPer1Persoana": {
         "kcal": 490,
         "proteina": 37,
-        "grasimiSaturate": 2.6
+        "grasimiSaturate": 2.6,
+        "carbohidrati": 58,
+        "grasimiTotale": 11.5,
+        "fibre": 8.5
       },
       "ingredientePer1Persoana": [
         {
@@ -137,7 +143,10 @@
       "macroPer1Persoana": {
         "kcal": 515,
         "proteina": 38,
-        "grasimiSaturate": 3
+        "grasimiSaturate": 3,
+        "carbohidrati": 58,
+        "grasimiTotale": 14.5,
+        "fibre": 13
       },
       "ingredientePer1Persoana": [
         {
@@ -206,7 +215,10 @@
       "macroPer1Persoana": {
         "kcal": 530,
         "proteina": 40,
-        "grasimiSaturate": 2.9
+        "grasimiSaturate": 2.9,
+        "carbohidrati": 61,
+        "grasimiTotale": 13.5,
+        "fibre": 10.5
       },
       "ingredientePer1Persoana": [
         {
@@ -276,7 +288,10 @@
       "macroPer1Persoana": {
         "kcal": 460,
         "proteina": 44,
-        "grasimiSaturate": 3.7
+        "grasimiSaturate": 3.7,
+        "carbohidrati": 39,
+        "grasimiTotale": 13.5,
+        "fibre": 5.5
       },
       "ingredientePer1Persoana": [
         {
@@ -338,7 +353,10 @@
       "macroPer1Persoana": {
         "kcal": 445,
         "proteina": 48,
-        "grasimiSaturate": 1.9
+        "grasimiSaturate": 1.9,
+        "carbohidrati": 34,
+        "grasimiTotale": 12.5,
+        "fibre": 11.5
       },
       "ingredientePer1Persoana": [
         {
@@ -403,7 +421,10 @@
       "macroPer1Persoana": {
         "kcal": 600,
         "proteina": 48,
-        "grasimiSaturate": 2.6
+        "grasimiSaturate": 2.6,
+        "carbohidrati": 68,
+        "grasimiTotale": 14.5,
+        "fibre": 7.5
       },
       "ingredientePer1Persoana": [
         {
@@ -461,7 +482,10 @@
       "macroPer1Persoana": {
         "kcal": 585,
         "proteina": 48,
-        "grasimiSaturate": 2.4
+        "grasimiSaturate": 2.4,
+        "carbohidrati": 65,
+        "grasimiTotale": 14,
+        "fibre": 10.5
       },
       "ingredientePer1Persoana": [
         {
@@ -519,7 +543,10 @@
       "macroPer1Persoana": {
         "kcal": 645,
         "proteina": 54,
-        "grasimiSaturate": 2.7
+        "grasimiSaturate": 2.7,
+        "carbohidrati": 69,
+        "grasimiTotale": 16,
+        "fibre": 11
       },
       "ingredientePer1Persoana": [
         {
@@ -584,7 +611,10 @@
       "macroPer1Persoana": {
         "kcal": 585,
         "proteina": 55,
-        "grasimiSaturate": 2.5
+        "grasimiSaturate": 2.5,
+        "carbohidrati": 54,
+        "grasimiTotale": 15.5,
+        "fibre": 11.5
       },
       "ingredientePer1Persoana": [
         {
@@ -642,7 +672,10 @@
       "macroPer1Persoana": {
         "kcal": 615,
         "proteina": 47,
-        "grasimiSaturate": 3.5
+        "grasimiSaturate": 3.5,
+        "carbohidrati": 61,
+        "grasimiTotale": 19.5,
+        "fibre": 10
       },
       "ingredientePer1Persoana": [
         {
@@ -713,7 +746,10 @@
       "macroPer1Persoana": {
         "kcal": 615,
         "proteina": 50,
-        "grasimiSaturate": 2.6
+        "grasimiSaturate": 2.6,
+        "carbohidrati": 68,
+        "grasimiTotale": 15.5,
+        "fibre": 5.5
       },
       "ingredientePer1Persoana": [
         {
@@ -778,7 +814,10 @@
       "macroPer1Persoana": {
         "kcal": 580,
         "proteina": 53,
-        "grasimiSaturate": 2.3
+        "grasimiSaturate": 2.3,
+        "carbohidrati": 57,
+        "grasimiTotale": 14.5,
+        "fibre": 12
       },
       "ingredientePer1Persoana": [
         {
@@ -850,7 +889,10 @@
       "macroPer1Persoana": {
         "kcal": 555,
         "proteina": 50,
-        "grasimiSaturate": 2.4
+        "grasimiSaturate": 2.4,
+        "carbohidrati": 54,
+        "grasimiTotale": 15,
+        "fibre": 7.5
       },
       "ingredientePer1Persoana": [
         {
@@ -907,7 +949,10 @@
       "macroPer1Persoana": {
         "kcal": 460,
         "proteina": 38,
-        "grasimiSaturate": 1.8
+        "grasimiSaturate": 1.8,
+        "carbohidrati": 47,
+        "grasimiTotale": 13,
+        "fibre": 6
       },
       "ingredientePer1Persoana": [
         {
@@ -964,7 +1009,10 @@
       "macroPer1Persoana": {
         "kcal": 560,
         "proteina": 41,
-        "grasimiSaturate": 4.9
+        "grasimiSaturate": 4.9,
+        "carbohidrati": 45,
+        "grasimiTotale": 23.5,
+        "fibre": 7.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1014,7 +1062,10 @@
       "macroPer1Persoana": {
         "kcal": 520,
         "proteina": 36,
-        "grasimiSaturate": 4.5
+        "grasimiSaturate": 4.5,
+        "carbohidrati": 52,
+        "grasimiTotale": 18,
+        "fibre": 10.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1064,7 +1115,10 @@
       "macroPer1Persoana": {
         "kcal": 470,
         "proteina": 40,
-        "grasimiSaturate": 1.9
+        "grasimiSaturate": 1.9,
+        "carbohidrati": 42,
+        "grasimiTotale": 15,
+        "fibre": 8.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1128,7 +1182,10 @@
       "macroPer1Persoana": {
         "kcal": 510,
         "proteina": 38,
-        "grasimiSaturate": 4.2
+        "grasimiSaturate": 4.2,
+        "carbohidrati": 41,
+        "grasimiTotale": 21,
+        "fibre": 8.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1175,7 +1232,10 @@
       "macroPer1Persoana": {
         "kcal": 225,
         "proteina": 23,
-        "grasimiSaturate": 0.6
+        "grasimiSaturate": 0.6,
+        "carbohidrati": 29,
+        "grasimiTotale": 2,
+        "fibre": 3.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1209,7 +1269,10 @@
       "macroPer1Persoana": {
         "kcal": 295,
         "proteina": 30,
-        "grasimiSaturate": 2
+        "grasimiSaturate": 2,
+        "carbohidrati": 28,
+        "grasimiTotale": 7,
+        "fibre": 5.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1256,7 +1319,10 @@
       "macroPer1Persoana": {
         "kcal": 245,
         "proteina": 25,
-        "grasimiSaturate": 2.4
+        "grasimiSaturate": 2.4,
+        "carbohidrati": 26,
+        "grasimiTotale": 4.5,
+        "fibre": 4
       },
       "ingredientePer1Persoana": [
         {
@@ -1289,7 +1355,10 @@
       "macroPer1Persoana": {
         "kcal": 305,
         "proteina": 22,
-        "grasimiSaturate": 3.2
+        "grasimiSaturate": 3.2,
+        "carbohidrati": 22,
+        "grasimiTotale": 14,
+        "fibre": 6.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1336,7 +1405,10 @@
       "macroPer1Persoana": {
         "kcal": 290,
         "proteina": 26,
-        "grasimiSaturate": 1.4
+        "grasimiSaturate": 1.4,
+        "carbohidrati": 32,
+        "grasimiTotale": 6.5,
+        "fibre": 3.5
       },
       "ingredientePer1Persoana": [
         {
@@ -1378,7 +1450,10 @@
       "macroPer1Persoana": {
         "kcal": 310,
         "proteina": 25,
-        "grasimiSaturate": 3
+        "grasimiSaturate": 3,
+        "carbohidrati": 29,
+        "grasimiTotale": 10.5,
+        "fibre": 6
       },
       "ingredientePer1Persoana": [
         {

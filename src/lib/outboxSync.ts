@@ -200,7 +200,14 @@ export function mergeDailyLogs(local: DailyLog, remote: DailyLog): DailyLog {
     sunlightMin: Math.max(local.sunlightMin || 0, remote.sunlightMin || 0) || undefined,
     caloriesEst: pick(local.caloriesEst, remote.caloriesEst),
     proteinGrams: pick(local.proteinGrams, remote.proteinGrams),
+    carbsGrams: pick(local.carbsGrams, remote.carbsGrams),
+    fatGrams: pick(local.fatGrams, remote.fatGrams),
     saturatedFatGrams: pick(local.saturatedFatGrams, remote.saturatedFatGrams),
+    fiberGrams: pick(local.fiberGrams, remote.fiberGrams),
+    mealsNutritionLog:
+      local.mealsNutritionLog || remote.mealsNutritionLog
+        ? { ...(remote.mealsNutritionLog || {}), ...(local.mealsNutritionLog || {}) }
+        : undefined,
     caffeineCups: pick(local.caffeineCups, remote.caffeineCups),
     locationTag: pick(local.locationTag, remote.locationTag),
     dayTags: Array.from(new Set([...(local.dayTags || []), ...(remote.dayTags || [])])),

@@ -7,6 +7,7 @@ import type {
 } from '../types/cronica';
 import { DAILY_HABITS } from '../data/biblia2027';
 import { addDaysISO, computeCityState, getDayOfWeekRo, getTodayISO, isDaySuccessful } from './cityEngine';
+import { resolveDailyNutritionSummary } from './nutritionEngine';
 
 export type StatsPeriod = '7d' | '30d' | '90d' | '365d';
 
@@ -47,7 +48,10 @@ export interface DailySeriesPoint {
   stepsCount: number | null;
   caloriesEst: number | null;
   proteinGrams: number | null;
+  carbsGrams: number | null;
+  fatGrams: number | null;
   saturatedFatGrams: number | null;
+  fiberGrams: number | null;
 }
 
 export interface VolumeBucket {
@@ -136,7 +140,13 @@ export interface PeriodAnalyticsReport {
     avgDigestion: PeriodKpi;
     avgScreenMin: PeriodKpi;
     avgSteps: PeriodKpi;
+    avgCaloriesKcal: PeriodKpi;
     avgProteinG: PeriodKpi;
+    avgCarbsG: PeriodKpi;
+    avgFatG: PeriodKpi;
+    avgSatFatG: PeriodKpi;
+    avgFiberG: PeriodKpi;
+    mealsLoggedCount: PeriodKpi;
     totalEventsCount: PeriodKpi;
     totalXpPeriod: PeriodKpi;
   };
@@ -207,7 +217,13 @@ interface WindowTotals {
   avgDigestion: number;
   avgScreenMin: number;
   avgSteps: number;
+  avgCaloriesKcal: number;
   avgProteinG: number;
+  avgCarbsG: number;
+  avgFatG: number;
+  avgSatFatG: number;
+  avgFiberG: number;
+  mealsLoggedCount: number;
   totalEventsCount: number;
   totalXpPeriod: number;
 }
@@ -231,7 +247,13 @@ function aggregateWindow(
   const digestions: number[] = [];
   const screens: number[] = [];
   const steps: number[] = [];
+  const caloriesList: number[] = [];
   const proteins: number[] = [];
+  const carbsList: number[] = [];
+  const fatsList: number[] = [];
+  const satFatsList: number[] = [];
+  const fibersList: number[] = [];
+  let mealsLoggedCount = 0;
 
   for (const log of Object.values(state.dailyLogs)) {
     if (log.date < startDate || log.date > endDate) continue;
@@ -249,7 +271,17 @@ function aggregateWindow(
     if (typeof log.digestionScore === 'number') digestions.push(log.digestionScore);
     if (typeof log.screenTimeMin === 'number') screens.push(log.screenTimeMin);
     if (typeof log.stepsCount === 'number' && log.stepsCount > 0) steps.push(log.stepsCount);
-    if (typeof log.proteinGrams === 'number' && log.proteinGrams > 0) proteins.push(log.proteinGrams);
+
+    mealsLoggedCount += (log.mealsCompleted || []).length;
+    const nut = resolveDailyNutritionSummary(log, log.date);
+    if (nut.hasData) {
+      if (nut.kcal > 0) caloriesList.push(nut.kcal);
+      if (nut.proteina > 0) proteins.push(nut.proteina);
+      if (nut.carbohidrati > 0) carbsList.push(nut.carbohidrati);
+      if (nut.grasimiTotale > 0) fatsList.push(nut.grasimiTotale);
+      if (nut.grasimiSaturate > 0) satFatsList.push(nut.grasimiSaturate);
+      if (nut.fibre > 0) fibersList.push(nut.fibre);
+    }
   }
 
   const wWorkouts = state.workouts.filter((w) => w.date >= startDate && w.date <= endDate);
@@ -309,7 +341,13 @@ function aggregateWindow(
     avgDigestion: avgOrZero(digestions),
     avgScreenMin: avgOrZero(screens),
     avgSteps: avgOrZero(steps),
+    avgCaloriesKcal: avgOrZero(caloriesList),
     avgProteinG: avgOrZero(proteins),
+    avgCarbsG: avgOrZero(carbsList),
+    avgFatG: avgOrZero(fatsList),
+    avgSatFatG: avgOrZero(satFatsList),
+    avgFiberG: avgOrZero(fibersList),
+    mealsLoggedCount,
     totalEventsCount: wEvents.length,
     totalXpPeriod: Math.max(derivedXp, eventXp),
   };
@@ -382,6 +420,8 @@ export function computePeriodAnalytics(
       habitsDone * 14 + wrk.count * 55 + wrk.vol * 0.015 + pages * 1.6 + dwMin * 0.65 + waterL * 7
     );
 
+    const nut = resolveDailyNutritionSummary(log, d);
+
     dailySeries.push({
       date: d,
       shortLabel: periodDays <= 7 ? WEEKDAY_SHORT[getDayOfWeekRo(d) - 1] : d.slice(5),
@@ -401,9 +441,12 @@ export function computePeriodAnalytics(
       digestionScore: typeof log?.digestionScore === 'number' ? log.digestionScore : null,
       screenTimeMin: typeof log?.screenTimeMin === 'number' ? log.screenTimeMin : null,
       stepsCount: typeof log?.stepsCount === 'number' ? log.stepsCount : null,
-      caloriesEst: typeof log?.caloriesEst === 'number' ? log.caloriesEst : null,
-      proteinGrams: typeof log?.proteinGrams === 'number' ? log.proteinGrams : null,
-      saturatedFatGrams: typeof log?.saturatedFatGrams === 'number' ? log.saturatedFatGrams : null,
+      caloriesEst: nut.hasData && nut.kcal > 0 ? nut.kcal : null,
+      proteinGrams: nut.hasData && nut.proteina > 0 ? nut.proteina : null,
+      carbsGrams: nut.hasData && nut.carbohidrati > 0 ? nut.carbohidrati : null,
+      fatGrams: nut.hasData && nut.grasimiTotale > 0 ? nut.grasimiTotale : null,
+      saturatedFatGrams: nut.hasData && nut.grasimiSaturate > 0 ? nut.grasimiSaturate : null,
+      fiberGrams: nut.hasData && nut.fibre > 0 ? nut.fibre : null,
     });
   }
 
@@ -717,7 +760,13 @@ export function computePeriodAnalytics(
       avgDigestion: makeKpi(cur.avgDigestion, prev.avgDigestion, 1),
       avgScreenMin: makeKpi(cur.avgScreenMin, prev.avgScreenMin, 0),
       avgSteps: makeKpi(cur.avgSteps, prev.avgSteps, 0),
+      avgCaloriesKcal: makeKpi(cur.avgCaloriesKcal, prev.avgCaloriesKcal, 0),
       avgProteinG: makeKpi(cur.avgProteinG, prev.avgProteinG, 0),
+      avgCarbsG: makeKpi(cur.avgCarbsG, prev.avgCarbsG, 0),
+      avgFatG: makeKpi(cur.avgFatG, prev.avgFatG, 1),
+      avgSatFatG: makeKpi(cur.avgSatFatG, prev.avgSatFatG, 1),
+      avgFiberG: makeKpi(cur.avgFiberG, prev.avgFiberG, 1),
+      mealsLoggedCount: makeKpi(cur.mealsLoggedCount, prev.mealsLoggedCount, 0),
       totalEventsCount: makeKpi(cur.totalEventsCount, prev.totalEventsCount, 0),
       totalXpPeriod: makeKpi(cur.totalXpPeriod, prev.totalXpPeriod, 0),
     },
@@ -799,7 +848,10 @@ export function buildDemoTelemetryState(baseState: CronicaState, todayISO = getT
       sunlightMin: Math.round(20 + progress * 35),
       caloriesEst: dow <= 5 ? 2080 : 1940,
       proteinGrams: Math.round(138 + progress * 20),
+      carbsGrams: dow <= 5 ? Math.round(218 - progress * 8) : Math.round(196 - progress * 6),
+      fatGrams: Number((62 - progress * 7).toFixed(1)),
       saturatedFatGrams: Number((17 - progress * 5.5).toFixed(1)),
+      fiberGrams: Number((27 + progress * 10).toFixed(1)),
       caffeineCups: 2,
       locationTag: dow === 2 || dow === 4 ? 'Iași — Facultate' : 'Iași — Acasă',
       dayTags: [tagPool[i % tagPool.length], tagPool[(i + 2) % tagPool.length]],
@@ -970,7 +1022,10 @@ export function buildDailyStatsCsv(state: CronicaState): string {
     'Lumina_afara_min',
     'Kcal',
     'Proteina_g',
+    'Carbohidrati_g',
+    'Grasimi_Totale_g',
     'Grasimi_Saturate_g',
+    'Fibre_g',
     'Cafele_Ceai',
     'Locatie',
     'Taguri',
@@ -978,7 +1033,9 @@ export function buildDailyStatsCsv(state: CronicaState): string {
   ];
   const rows = Object.values(state.dailyLogs)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((l) => [
+    .map((l) => {
+      const nut = resolveDailyNutritionSummary(l, l.date);
+      return [
       l.date,
       l.planMode,
       DAILY_HABITS.filter((h) => l.habits[h.id]).length,
@@ -995,14 +1052,18 @@ export function buildDailyStatsCsv(state: CronicaState): string {
       l.stepsKm ?? '',
       l.screenTimeMin ?? '',
       l.sunlightMin ?? '',
-      l.caloriesEst ?? '',
-      l.proteinGrams ?? '',
-      l.saturatedFatGrams ?? '',
+      nut.hasData ? nut.kcal : '',
+      nut.hasData ? nut.proteina : '',
+      nut.hasData ? nut.carbohidrati : '',
+      nut.hasData ? nut.grasimiTotale : '',
+      nut.hasData ? nut.grasimiSaturate : '',
+      nut.hasData ? nut.fibre : '',
       l.caffeineCups ?? '',
       l.locationTag ?? '',
       (l.dayTags || []).join('; '),
       l.notes ?? '',
-    ]);
+    ];
+    });
 
   return '\uFEFF' + [header, ...rows].map((r) => r.map(csvEscape).join(',')).join('\n');
 }

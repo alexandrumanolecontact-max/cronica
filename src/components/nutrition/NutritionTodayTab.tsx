@@ -69,7 +69,7 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
   const boostChecked = Boolean(prefs.strengthBoostCheckedByDate[activeDate]);
   const suppState = prefs.supplementsCheckedByDate[activeDate] || {};
 
-  // Strictly 1-person consumed macros computed ONLY from meals checked "Mâncat" (+ optional Forta boost)
+  // Strictly 1-person consumed macros (all 6 values!) computed from checked meals (+ optional Forta boost)
   const eatenMacros = useMemo(() => {
     const base = dayPlan.slots.reduce(
       (acc, slot) => {
@@ -77,15 +77,31 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
         return {
           kcal: acc.kcal + slot.meal.macroPer1Persoana.kcal,
           proteina: acc.proteina + slot.meal.macroPer1Persoana.proteina,
+          carbohidrati: acc.carbohidrati + slot.meal.macroPer1Persoana.carbohidrati,
+          grasimiTotale:
+            Math.round((acc.grasimiTotale + slot.meal.macroPer1Persoana.grasimiTotale) * 10) / 10,
           grasimiSaturate:
             Math.round((acc.grasimiSaturate + slot.meal.macroPer1Persoana.grasimiSaturate) * 10) /
             10,
+          fibre: Math.round((acc.fibre + slot.meal.macroPer1Persoana.fibre) * 10) / 10,
         };
       },
-      { kcal: 0, proteina: 0, grasimiSaturate: 0 }
+      {
+        kcal: 0,
+        proteina: 0,
+        carbohidrati: 0,
+        grasimiTotale: 0,
+        grasimiSaturate: 0,
+        fibre: 0,
+      }
     );
     if (isForta && boostChecked) {
       base.kcal += 160;
+      base.proteina += 3;
+      base.carbohidrati += 30;
+      base.grasimiTotale = Math.round((base.grasimiTotale + 3.5) * 10) / 10;
+      base.grasimiSaturate = Math.round((base.grasimiSaturate + 0.6) * 10) / 10;
+      base.fibre = Math.round((base.fibre + 3.0) * 10) / 10;
     }
     return base;
   }, [dayPlan.slots, mealsCompleted, isForta, boostChecked]);
@@ -281,6 +297,28 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
             <div className="mt-1 text-[9.5px] text-[#7D5E4C] tabular-nums">
               Plan: {dayPlan.totalMacros1Pers.grasimiSaturate}g
             </div>
+          </div>
+        </div>
+
+        {/* Secondary 1-Person Macros Strip: Carbs · Total Fat · Fiber (auto-saved for Statistics!) */}
+        <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[10px] font-semibold tabular-nums">
+          <div className="rounded-lg bg-[#FAF6EC]/80 px-2 py-1 text-[#5C4E42]">
+            Carbs:{' '}
+            <strong className="text-[#2C241E]">
+              {eatenMacros.carbohidrati}/{dayPlan.totalMacros1Pers.carbohidrati}g
+            </strong>
+          </div>
+          <div className="rounded-lg bg-[#FAF6EC]/80 px-2 py-1 text-[#5C4E42]">
+            Grăsimi:{' '}
+            <strong className="text-[#2C241E]">
+              {eatenMacros.grasimiTotale}/{dayPlan.totalMacros1Pers.grasimiTotale}g
+            </strong>
+          </div>
+          <div className="rounded-lg bg-[#FAF6EC]/80 px-2 py-1 text-[#2E543B]">
+            Fibre:{' '}
+            <strong className="text-[#244A31]">
+              {eatenMacros.fibre}/{dayPlan.totalMacros1Pers.fibre}g
+            </strong>
           </div>
         </div>
 

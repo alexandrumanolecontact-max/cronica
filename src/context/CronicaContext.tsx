@@ -18,6 +18,7 @@ import type {
   FacultyCourse,
   FinancialEntry,
   HabitId,
+  LoggedMealNutrition,
   OutreachContact,
   PhotoPackageItem,
   PortfolioShot,
@@ -30,6 +31,10 @@ import type {
   WorkoutProgramState,
 } from '../types/cronica';
 import { addDaysISO, computeCityState, daysBetweenISO, getDayOfWeekRo, getIasiHour, getTodayISO } from '../engine/cityEngine';
+import {
+  STRENGTH_BOOST_NUTRITION,
+  resolveMealNutritionForKey,
+} from '../engine/nutritionEngine';
 import { computePlayerLevel, type PlayerLevelStatus } from '../engine/playerLevelEngine';
 import { playGentleChime } from '../lib/chime';
 import { detectNewPersonalRecords } from '../engine/barracksAnalytics';
@@ -108,7 +113,12 @@ interface CronicaContextValue {
   addWater: (deltaMl: number, date?: string) => void;
   setWaterMl: (targetMl: number, date?: string) => void;
   toggleGregerItem: (itemId: string, date?: string) => void;
-  toggleMealCompleted: (mealId: string, date?: string) => void;
+  toggleMealCompleted: (
+    mealId: string,
+    date?: string,
+    mealNutrition?: LoggedMealNutrition
+  ) => void;
+  syncStrengthBoostNutrition: (active: boolean, date?: string) => void;
   updateDailyLog: (patch: Partial<DailyLog>, date?: string) => void;
 
   // Workouts & 2027 260-Session Queue + Patella Return-to-Tennis Protocol
@@ -868,22 +878,166 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   }, []);
 
-  const toggleMealCompleted = useCallback((mealId: string, date = getTodayISO()) => {
+  const toggleMealCompleted = useCallback(
+    (mealId: string, date = getTodayISO(), mealNutrition?: LoggedMealNutrition) => {
+      const nowIso = new Date().toISOString();
+      setState((prev) => {
+        const existing = prev.dailyLogs[date] || createDefaultDailyLog(date);
+        const list = existing.mealsCompleted || [];
+        const isRemoving = list.includes(mealId);
+        const next = isRemoving ? list.filter((i) => i !== mealId) : [...list, mealId];
+        const nextHabits = { ...existing.habits };
+        if (next.length >= 3) nextHabits.menu_respected = true;
+
+        // Maintain exact per-meal nutritional snapshot & recalculate daily macro totals
+        const nextNutritionMap: Record<string, LoggedMealNutrition> = {
+          ...(existing.mealsNutritionLog || {}),
+        };
+        // Backfill any previously checked meals from fixed plan
+        for (const k of next) {
+          if (!nextNutritionMap[k] && k !== mealId) {
+            const backfilled = resolveMealNutritionForKey(k, date);
+            if (backfilled) nextNutritionMap[k] = backfilled;
+          }
+        }
+
+        let addedEntry: LoggedMealNutrition | null = null;
+        if (isRemoving) {
+          delete nextNutritionMap[mealId];
+        } else {
+          const resolved = mealNutrition || resolveMealNutritionForKey(mealId, date);
+          if (resolved) {
+            addedEntry = { ...resolved, loggedAt: nowIso };
+            nextNutritionMap[mealId] = addedEntry;
+          }
+        }
+
+        const allEntries = Object.values(nextNutritionMap);
+        const hasNut = allEntries.length > 0;
+        const sumKcal = hasNut ? Math.round(allEntries.reduce((s, m) => s + m.kcal, 0)) : undefined;
+        const sumProt = hasNut
+          ? Math.round(allEntries.reduce((s, m) => s + m.proteina, 0))
+          : undefined;
+        const sumCarbs = hasNut
+          ? Math.round(allEntries.reduce((s, m) => s + m.carbohidrati, 0))
+          : undefined;
+        const sumFat = hasNut
+          ? Math.round(allEntries.reduce((s, m) => s + m.grasimiTotale, 0) * 10) / 10
+          : undefined;
+        const sumSat = hasNut
+          ? Math.round(allEntries.reduce((s, m) => s + m.grasimiSaturate, 0) * 10) / 10
+          : undefined;
+        const sumFiber = hasNut
+          ? Math.round(allEntries.reduce((s, m) => s + m.fibre, 0) * 10) / 10
+          : undefined;
+
+        let nextEvents = prev.activityEvents || [];
+        if (addedEntry) {
+          pushToast(
+            `${addedEntry.slotLabel}: +${addedEntry.kcal} kcal · ${addedEntry.proteina}g P`,
+            'apothecary',
+            'wood'
+          );
+          nextEvents = prependEvent(
+            nextEvents,
+            makeActivityEvent({
+              category: 'nutrition',
+              action: 'meal_logged',
+              label: `${addedEntry.slotLabel} — ${addedEntry.title} (${addedEntry.kcal} kcal · ${addedEntry.proteina}g P)`,
+              date,
+              valueNum: addedEntry.kcal,
+              unit: 'kcal',
+              xpDelta: 8,
+              meta: {
+                mealId: addedEntry.mealId,
+                proteina: addedEntry.proteina,
+                carbohidrati: addedEntry.carbohidrati,
+                grasimiTotale: addedEntry.grasimiTotale,
+                grasimiSaturate: addedEntry.grasimiSaturate,
+                fibre: addedEntry.fibre,
+              },
+              nowIso,
+            })
+          );
+        }
+
+        return {
+          ...prev,
+          activityEvents: nextEvents,
+          dailyLogs: {
+            ...prev.dailyLogs,
+            [date]: {
+              ...existing,
+              mealsCompleted: next,
+              mealsNutritionLog: hasNut ? nextNutritionMap : undefined,
+              caloriesEst: sumKcal,
+              proteinGrams: sumProt,
+              carbsGrams: sumCarbs,
+              fatGrams: sumFat,
+              saturatedFatGrams: sumSat,
+              fiberGrams: sumFiber,
+              habits: nextHabits,
+              updatedAt: nowIso,
+            },
+          },
+          lastUpdatedAt: nowIso,
+        };
+      });
+    },
+    [pushToast]
+  );
+
+  const syncStrengthBoostNutrition = useCallback((active: boolean, date = getTodayISO()) => {
     const nowIso = new Date().toISOString();
     setState((prev) => {
       const existing = prev.dailyLogs[date] || createDefaultDailyLog(date);
-      const list = existing.mealsCompleted || [];
-      const next = list.includes(mealId) ? list.filter((i) => i !== mealId) : [...list, mealId];
-      const nextHabits = { ...existing.habits };
-      if (next.length >= 3) nextHabits.menu_respected = true;
+      const nextNutritionMap: Record<string, LoggedMealNutrition> = {
+        ...(existing.mealsNutritionLog || {}),
+      };
+      for (const k of existing.mealsCompleted || []) {
+        if (!nextNutritionMap[k]) {
+          const backfilled = resolveMealNutritionForKey(k, date);
+          if (backfilled) nextNutritionMap[k] = backfilled;
+        }
+      }
+      if (active) {
+        nextNutritionMap.nut_boost = { ...STRENGTH_BOOST_NUTRITION, loggedAt: nowIso };
+      } else {
+        delete nextNutritionMap.nut_boost;
+      }
+
+      const allEntries = Object.values(nextNutritionMap);
+      const hasNut = allEntries.length > 0;
+      const sumKcal = hasNut ? Math.round(allEntries.reduce((s, m) => s + m.kcal, 0)) : undefined;
+      const sumProt = hasNut
+        ? Math.round(allEntries.reduce((s, m) => s + m.proteina, 0))
+        : undefined;
+      const sumCarbs = hasNut
+        ? Math.round(allEntries.reduce((s, m) => s + m.carbohidrati, 0))
+        : undefined;
+      const sumFat = hasNut
+        ? Math.round(allEntries.reduce((s, m) => s + m.grasimiTotale, 0) * 10) / 10
+        : undefined;
+      const sumSat = hasNut
+        ? Math.round(allEntries.reduce((s, m) => s + m.grasimiSaturate, 0) * 10) / 10
+        : undefined;
+      const sumFiber = hasNut
+        ? Math.round(allEntries.reduce((s, m) => s + m.fibre, 0) * 10) / 10
+        : undefined;
+
       return {
         ...prev,
         dailyLogs: {
           ...prev.dailyLogs,
           [date]: {
             ...existing,
-            mealsCompleted: next,
-            habits: nextHabits,
+            mealsNutritionLog: hasNut ? nextNutritionMap : undefined,
+            caloriesEst: sumKcal,
+            proteinGrams: sumProt,
+            carbsGrams: sumCarbs,
+            fatGrams: sumFat,
+            saturatedFatGrams: sumSat,
+            fiberGrams: sumFiber,
             updatedAt: nowIso,
           },
         },
@@ -2090,6 +2244,7 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setWaterMl,
     toggleGregerItem,
     toggleMealCompleted,
+    syncStrengthBoostNutrition,
     updateDailyLog,
     addWorkout,
     deleteWorkout,

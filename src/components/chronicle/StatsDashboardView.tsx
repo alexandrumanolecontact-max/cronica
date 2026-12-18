@@ -16,6 +16,7 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
+  Utensils,
 } from 'lucide-react';
 import {
   Area,
@@ -120,6 +121,7 @@ export const StatsDashboardView: React.FC = () => {
   const [period, setPeriod] = useState<StatsPeriod>('30d');
   const [useDemo, setUseDemo] = useState(false);
   const [disciplineChartMode, setDisciplineChartMode] = useState<'habitsPct' | 'xpEarned'>('habitsPct');
+  const [nutritionChartMode, setNutritionChartMode] = useState<'kcal' | 'macros'>('kcal');
   const [volumeMetric, setVolumeMetric] = useState<VolumeMetricKey>('tonnageKg');
   const [bodyChartMode, setBodyChartMode] = useState<'weight' | 'muscles' | 'labs'>('weight');
   const [activeHealthLines, setActiveHealthLines] = useState<HealthLineKey[]>([
@@ -164,6 +166,10 @@ export const StatsDashboardView: React.FC = () => {
       d.kneeComfortScore !== null ||
       d.digestionScore !== null ||
       d.sleepHours !== null
+  );
+
+  const hasNutritionData = report.dailySeries.some(
+    (d) => d.caloriesEst !== null || d.proteinGrams !== null
   );
 
   const periodLabel =
@@ -507,6 +513,131 @@ export const StatsDashboardView: React.FC = () => {
             </AreaChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* 3B. NUTRITION & MACROS ANALYTICS (AUTO-FILLED FROM TICKED MEALS!) */}
+      <div className="space-y-2.5 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#2C241E]">
+            <Utensils className="h-4 w-4 text-[#355E43]" /> Nutriție & Macro-uri (Medie / zi · 1 pers.)
+          </div>
+          <div className="flex gap-1 rounded-lg bg-[#EAE0CC] p-0.5 text-[10px] font-bold">
+            <button
+              type="button"
+              onClick={() => setNutritionChartMode('kcal')}
+              className={`rounded-md px-2 py-0.5 ${
+                nutritionChartMode === 'kcal' ? 'bg-[#C48A2B] text-white' : 'text-[#5C4E42]'
+              }`}
+            >
+              Calorii (kcal)
+            </button>
+            <button
+              type="button"
+              onClick={() => setNutritionChartMode('macros')}
+              className={`rounded-md px-2 py-0.5 ${
+                nutritionChartMode === 'macros' ? 'bg-[#355E43] text-white' : 'text-[#5C4E42]'
+              }`}
+            >
+              Macro-uri (g)
+            </button>
+          </div>
+        </div>
+
+        {/* 6 Nutrition Macro Averages with Period-over-Period Deltas */}
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+          <div className="rounded-xl bg-[#EFE7D6] p-2 text-center">
+            <div className="text-[9.5px] font-bold text-[#6B5B4D]">Calorii</div>
+            <div className="font-display text-sm font-bold text-[#2C241E] tabular-nums">
+              {report.kpis.avgCaloriesKcal.current > 0
+                ? `${report.kpis.avgCaloriesKcal.current}`
+                : '—'}
+            </div>
+            <DeltaBadge kpi={report.kpis.avgCaloriesKcal} />
+          </div>
+          <div className="rounded-xl bg-[#E5EFE2] p-2 text-center">
+            <div className="text-[9.5px] font-bold text-[#2E543B]">Proteină</div>
+            <div className="font-display text-sm font-bold text-[#244A31] tabular-nums">
+              {report.kpis.avgProteinG.current > 0 ? `${report.kpis.avgProteinG.current}g` : '—'}
+            </div>
+            <DeltaBadge kpi={report.kpis.avgProteinG} />
+          </div>
+          <div className="rounded-xl bg-[#EFE7D6] p-2 text-center">
+            <div className="text-[9.5px] font-bold text-[#6B5B4D]">Carbs</div>
+            <div className="font-display text-sm font-bold text-[#2C241E] tabular-nums">
+              {report.kpis.avgCarbsG.current > 0 ? `${report.kpis.avgCarbsG.current}g` : '—'}
+            </div>
+            <DeltaBadge kpi={report.kpis.avgCarbsG} />
+          </div>
+          <div className="rounded-xl bg-[#EFE7D6] p-2 text-center">
+            <div className="text-[9.5px] font-bold text-[#6B5B4D]">Grăsimi</div>
+            <div className="font-display text-sm font-bold text-[#2C241E] tabular-nums">
+              {report.kpis.avgFatG.current > 0 ? `${report.kpis.avgFatG.current}g` : '—'}
+            </div>
+            <DeltaBadge kpi={report.kpis.avgFatG} />
+          </div>
+          <div className="rounded-xl bg-[#F5EAE2] p-2 text-center">
+            <div className="text-[9.5px] font-bold text-[#8E3F1C]">Saturate (↓)</div>
+            <div className="font-display text-sm font-bold text-[#8E3F1C] tabular-nums">
+              {report.kpis.avgSatFatG.current > 0 ? `${report.kpis.avgSatFatG.current}g` : '—'}
+            </div>
+            <DeltaBadge kpi={report.kpis.avgSatFatG} lowerIsBetter />
+          </div>
+          <div className="rounded-xl bg-[#E5EFE2] p-2 text-center">
+            <div className="text-[9.5px] font-bold text-[#2E543B]">Fibre (↑)</div>
+            <div className="font-display text-sm font-bold text-[#244A31] tabular-nums">
+              {report.kpis.avgFiberG.current > 0 ? `${report.kpis.avgFiberG.current}g` : '—'}
+            </div>
+            <DeltaBadge kpi={report.kpis.avgFiberG} />
+          </div>
+        </div>
+
+        {hasNutritionData ? (
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              {nutritionChartMode === 'kcal' ? (
+                <AreaChart data={report.dailySeries}>
+                  <defs>
+                    <linearGradient id="statsKcalFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#C48A2B" stopOpacity={0.42} />
+                      <stop offset="95%" stopColor="#C48A2B" stopOpacity={0.03} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5DAC5" />
+                  <XAxis dataKey="shortLabel" tick={{ fontSize: 10, fill: '#6B5B4D' }} minTickGap={16} />
+                  <YAxis domain={[0, 'auto']} tick={{ fontSize: 10, fill: '#6B5B4D' }} width={38} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Area
+                    type="monotone"
+                    dataKey="caloriesEst"
+                    name="Calorii (kcal)"
+                    stroke="#B57F2E"
+                    strokeWidth={2.2}
+                    fill="url(#statsKcalFill)"
+                    connectNulls
+                  />
+                </AreaChart>
+              ) : (
+                <LineChart data={report.dailySeries}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5DAC5" />
+                  <XAxis dataKey="shortLabel" tick={{ fontSize: 10, fill: '#6B5B4D' }} minTickGap={16} />
+                  <YAxis domain={[0, 'auto']} tick={{ fontSize: 10, fill: '#6B5B4D' }} width={34} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Line type="monotone" dataKey="proteinGrams" name="Proteină (g)" stroke="#355E43" strokeWidth={2.2} dot={report.dailySeries.length <= 14} connectNulls />
+                  <Line type="monotone" dataKey="carbsGrams" name="Carbs (g)" stroke="#C48A2B" strokeWidth={2} dot={report.dailySeries.length <= 14} connectNulls />
+                  <Line type="monotone" dataKey="fatGrams" name="Grăsimi (g)" stroke="#486B82" strokeWidth={1.8} dot={report.dailySeries.length <= 14} connectNulls />
+                  <Line type="monotone" dataKey="saturatedFatGrams" name="Saturate (g)" stroke="#B23A22" strokeWidth={2} dot={report.dailySeries.length <= 14} connectNulls />
+                  <Line type="monotone" dataKey="fiberGrams" name="Fibre (g)" stroke="#5E8C43" strokeWidth={1.8} dot={report.dailySeries.length <= 14} connectNulls />
+                </LineChart>
+              )}
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-[#CDBEA3] bg-[#F5EFE0] p-4 text-center text-xs text-[#6B5B4D]">
+            Bifează mesele zilnice în <strong>Meniu (Grădina Apotecarului)</strong> — fiecare masă
+            înregistrează automat caloriile, proteina, carbohidrații, grăsimile, saturatele și
+            fibrele pentru graficele de aici!
+          </div>
+        )}
       </div>
 
       {/* 4. CHART 2: HEALTH, BACK PAIN, KNEE, DIGESTION, STRESS & SCREEN TIME */}
