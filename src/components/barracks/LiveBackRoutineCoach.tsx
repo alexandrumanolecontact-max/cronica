@@ -167,6 +167,23 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
 
   return (
     <div className="space-y-3">
+      {/* Clear Done-for-Today Peace-of-Mind Banner */}
+      {alreadyDoneToday && !playerActive && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#355E43]/55 bg-[#E0EFE3] p-3 text-xs text-[#1B4229]">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#355E43] text-white shadow-xs">
+              <Check className="h-4 w-4 stroke-[3]" />
+            </div>
+            <div>
+              <div className="font-display text-sm font-bold">Rutina de Spate pe azi este GATA ✓</div>
+              <div className="text-[10.5px] font-medium text-[#2E583D]">
+                Ai bifat spatele azi — poți sta liniștit! Mâine dimineață o reiei de la capăt.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Compact Posture Stats Strip (Consecutive Days + Total 2027 Minutes) */}
       <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D8CAB0] bg-[#EFE7D6] px-3 py-2 text-[11px] tabular-nums">
         <span className="inline-flex items-center gap-1 font-bold text-[#2C241E]">
@@ -211,26 +228,26 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
           })}
         </div>
 
-        {/* Plan A (12–14 min) vs Plan B (5 min) + Sound Beep Toggle */}
+        {/* Full Routine vs Quick 5-Min Routine Toggle + Sound Beep Toggle */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-1 rounded-xl border border-[#D4C4A6] bg-[#EFE7D6] p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setPlanMode('A')}
-              className={`flex-1 rounded-lg py-1.5 font-bold transition ${
+              className={`flex-1 rounded-lg px-2 py-1.5 font-bold transition ${
                 planMode === 'A' ? 'bg-[#355E43] text-white shadow-xs' : 'text-[#5C4E42]'
               }`}
             >
-              Plan A · {phaseConfig.planADurationMin}m (8 ex)
+              Complet · {phaseConfig.planADurationMin}m (8 ex)
             </button>
             <button
               type="button"
               onClick={() => setPlanMode('B')}
-              className={`flex-1 rounded-lg py-1.5 font-bold transition ${
+              className={`flex-1 rounded-lg px-2 py-1.5 font-bold transition ${
                 planMode === 'B' ? 'bg-[#A97A38] text-white shadow-xs' : 'text-[#5C4E42]'
               }`}
             >
-              Plan B · 5m (4 ex)
+              Rapid · 5m (4 ex)
             </button>
           </div>
 
@@ -243,6 +260,18 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
           >
             {soundEnabled ? <Volume2 className="h-4 w-4 text-[#355E43]" /> : <VolumeX className="h-4 w-4 text-[#9A8B7A]" />}
           </button>
+        </div>
+
+        <div className="text-[10.5px] leading-snug text-[#5C4E42]">
+          {planMode === 'A' ? (
+            <span>
+              <strong className="text-[#264E34]">Varianta Completă (zi normală):</strong> toate cele 8 exerciții ({phaseConfig.planADurationMin} min).
+            </span>
+          ) : (
+            <span>
+              <strong className="text-[#8A5C1A]">Varianta Rapidă (când ești grăbit sau obosit):</strong> doar cele 4 esențiale (5 min) — îți bifează complet ziua!
+            </span>
+          )}
         </div>
 
         <div className="text-[11px] text-[#5C4E42]">
@@ -453,10 +482,16 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
           <button
             type="button"
             onClick={startGuidedPlayer}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2E583D] to-[#3A6E4D] py-3 text-xs font-extrabold text-white shadow-md transition hover:brightness-110 active:scale-[0.99]"
+            className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-extrabold shadow-md transition hover:brightness-110 active:scale-[0.99] ${
+              alreadyDoneToday
+                ? 'border border-[#355E43]/40 bg-[#EFE7D6] text-[#244A31]'
+                : 'bg-gradient-to-r from-[#2E583D] to-[#3A6E4D] text-white'
+            }`}
           >
             <Play className="h-4 w-4 fill-current" />
-            Pornește Sesiunea Ghidată (Plan {planMode} · {estimatedMin} min)
+            {alreadyDoneToday
+              ? `Repetă Sesiunea Ghidată (${planMode === 'A' ? 'Complet' : 'Rapid'} · ${estimatedMin} min)`
+              : `Pornește Sesiunea Ghidată (${planMode === 'A' ? 'Complet' : 'Rapid'} · ${estimatedMin} min)`}
           </button>
 
           {/* Quick Interactive Checklist (check off directly without player if preferred) */}

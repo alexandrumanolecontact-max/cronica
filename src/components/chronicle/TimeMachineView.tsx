@@ -337,9 +337,15 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
           Boolean(log.notes))
     );
 
+    const isRestDayLogged = Boolean(
+      (state.profile.workoutProgramState?.restDaysLogged || []).includes(selectedDate) &&
+        !dayWorkouts.some((w) => w.templateId !== 'back_only')
+    );
+
     const hasAnyActivity = Boolean(
       log ||
         dayWorkouts.length > 0 ||
+        isRestDayLogged ||
         dayReading.length > 0 ||
         dayDeepWork.length > 0 ||
         dayFinances.length > 0 ||
@@ -353,6 +359,7 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
     return {
       log,
       dayWorkouts,
+      isRestDayLogged,
       dayReading,
       dayDeepWork,
       dayFinances,
@@ -822,6 +829,14 @@ export const TimeMachineView: React.FC<{ onNavigateBuilding?: (id: BuildingId) =
                   )}
                 </div>
               )}
+          </div>
+        )}
+
+        {/* Automatic or manual Gym Rest Day badge */}
+        {capsule.isRestDayLogged && (
+          <div className="flex items-center gap-2 rounded-xl border border-[#D4B47B]/60 bg-[#FBF4E3] px-3 py-2 text-xs font-semibold text-[#6E4D1B]">
+            <Coffee className="h-3.5 w-3.5 shrink-0 text-[#A97A38]" />
+            <span>Zi de pauză sală (refacere) — planul te așteaptă exact unde ai rămas.</span>
           </div>
         )}
 

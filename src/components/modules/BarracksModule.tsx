@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Award,
@@ -64,7 +64,7 @@ export const BarracksModule: React.FC = () => {
     logTennisKneeDrill,
   } = useCronica();
 
-  const [tab, setTab] = useState<'session' | 'yearmap' | 'back' | 'tennis' | 'skills'>('session');
+  const [tab, setTab] = useState<'back' | 'session' | 'tennis' | 'yearmap' | 'skills'>('back');
   const [activeVisualGuide, setActiveVisualGuide] = useState<{
     guide: ExerciseVisualGuide;
     title?: string;
@@ -72,10 +72,10 @@ export const BarracksModule: React.FC = () => {
   const openVisualGuide = (guide: ExerciseVisualGuide, title?: string) =>
     setActiveVisualGuide({ guide, title });
   const [prSubTab, setPrSubTab] = useState<'pr' | 'history'>('pr');
+  const [forceExtraSessionToday, setForceExtraSessionToday] = useState(false);
   const [kneeMiniOpen, setKneeMiniOpen] = useState(false);
   const [kneeMiniChecked, setKneeMiniChecked] = useState<Record<string, boolean>>({});
   const [kneeMiniStable, setKneeMiniStable] = useState(true);
-  const [kneeMiniSavedToday, setKneeMiniSavedToday] = useState(false);
 
   const programState = useMemo(
     () => resolveWorkoutProgramState(state.profile.workoutProgramState),
@@ -128,8 +128,15 @@ export const BarracksModule: React.FC = () => {
     () => analytics.exercisePrs[0]?.exerciseId || 'db_one_arm_row'
   );
 
-  // Collapsible 3-stage execution flow: Warmup -> Main Workout (open by default) -> Elasticity
-  const [openStage, setOpenStage] = useState<'warmup' | 'main' | 'cooldown'>('main');
+  // Collapsible 3-stage execution flow: starts cleanly on 1. Încălzire -> 2. Principal -> 3. Elasticitate
+  const [openStage, setOpenStage] = useState<'warmup' | 'main' | 'cooldown'>('warmup');
+  const stageBarRef = useRef<HTMLDivElement>(null);
+  const switchStage = (next: 'warmup' | 'main' | 'cooldown') => {
+    setOpenStage(next);
+    window.requestAnimationFrame(() => {
+      stageBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
   const [warmupChecked, setWarmupChecked] = useState<Record<string, boolean>>({});
   const [cooldownChecked, setCooldownChecked] = useState<Record<string, boolean>>({});
   const [expandedCueId, setExpandedCueId] = useState<string | null>(null);
@@ -181,6 +188,7 @@ export const BarracksModule: React.FC = () => {
     setFitronicKm(sessionPlan.defaultTreadmillKm || 2.5);
     setWarmupChecked({});
     setCooldownChecked({});
+    setOpenStage('warmup');
     setExpandedCueId(null);
     setKneePainFree(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -346,9 +354,27 @@ export const BarracksModule: React.FC = () => {
     stopLiveWorkout();
     playGentleChime('complete');
     setNotes('');
-    setPrSubTab('history');
-    setTab('skills');
+    setForceExtraSessionToday(false);
+    // Stay right on the Sală tab so the peaceful "✓ Antrenamentul de azi este GATA" card appears!
+    setTab('session');
   };
+
+  // Daily completion flags (persisted from real state — gives instant peace of mind!)
+  const backDoneToday = Boolean(todayLog.habits.back_routine || postureStats.loggedBackOnlyToday);
+  const todayMainWorkout = useMemo(
+    () => state.workouts.find((w) => w.date === todayISO && w.templateId !== 'back_only') || null,
+    [state.workouts, todayISO]
+  );
+  const kneeDoneToday = useMemo(
+    () => tennisKneeState.recentStabilityLog.some((e) => e.date === todayISO),
+    [tennisKneeState.recentStabilityLog, todayISO]
+  );
+  const nextQueuedPlan = useMemo(
+    () => getSessionPlan2027(programState.currentSessionNumber),
+    [programState.currentSessionNumber]
+  );
+  const gymDoneOrRestToday = Boolean(todayMainWorkout || recoveryStatus.isRestLoggedToday);
+  const allPhysicalDoneToday = Boolean(backDoneToday && gymDoneOrRestToday);
 
   // Current cycle's 5 session numbers (A..E) so user can freely switch day order inside the cycle
   const cycleStartNum = (sessionPlan.cycleNumber - 1) * 5 + 1;
@@ -372,24 +398,114 @@ export const BarracksModule: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      {/* Clean 5-Tab Bar */}
+      {/* PEACE-OF-MIND DAILY STATUS STRIP ("Ce am de făcut azi & ce am terminat") */}
+      <div
+        className={`rounded-2xl border p-2.5 transition ${
+          allPhysicalDoneToday
+            ? 'border-[#355E43]/45 bg-[#E2EFE4]'
+            : 'border-[#D8CAB0] bg-[#EFE7D6]'
+        }`}
+      >
+        <div className="grid grid-cols-3 gap-1.5 text-center">
+          <button
+            type="button"
+            onClick={() => setTab('back')}
+            className={`flex flex-col items-center rounded-xl border px-1.5 py-1.5 transition ${
+              backDoneToday
+                ? 'border-[#355E43]/40 bg-[#D7EBDC] text-[#1D472B]'
+                : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#4E4136] hover:bg-white'
+            }`}
+          >
+            <span className="text-[10.5px] font-extrabold">
+              1. Spate {backDoneToday ? '✓' : ''}
+            </span>
+            <span className="text-[9px] font-semibold opacity-80">
+              {backDoneToday ? 'Terminat azi' : 'Dimineața'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('session')}
+            className={`flex flex-col items-center rounded-xl border px-1.5 py-1.5 transition ${
+              todayMainWorkout
+                ? 'border-[#355E43]/40 bg-[#D7EBDC] text-[#1D472B]'
+                : recoveryStatus.isRestLoggedToday
+                  ? 'border-[#C68934]/45 bg-[#FBF1DA] text-[#6E4914]'
+                  : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#4E4136] hover:bg-white'
+            }`}
+          >
+            <span className="text-[10.5px] font-extrabold">
+              2. Sală {todayMainWorkout ? '✓' : recoveryStatus.isRestLoggedToday ? '☕' : ''}
+            </span>
+            <span className="text-[9px] font-semibold opacity-80 tabular-nums">
+              {todayMainWorkout
+                ? 'Terminat azi'
+                : recoveryStatus.isRestLoggedToday
+                  ? 'Zi de pauză'
+                  : `Urmează #${programState.currentSessionNumber}`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('tennis')}
+            className={`flex flex-col items-center rounded-xl border px-1.5 py-1.5 transition ${
+              kneeDoneToday
+                ? 'border-[#355E43]/40 bg-[#D7EBDC] text-[#1D472B]'
+                : 'border-[#D8CAB0] bg-[#FAF6EC] text-[#4E4136] hover:bg-white'
+            }`}
+          >
+            <span className="text-[10.5px] font-extrabold">
+              3. Rotulă {kneeDoneToday ? '✓' : ''}
+            </span>
+            <span className="text-[9px] font-semibold opacity-80">
+              {kneeDoneToday
+                ? 'Terminat azi'
+                : sessionPlan.sessionType === 'B' ||
+                    sessionPlan.sessionType === 'C' ||
+                    sessionPlan.sessionType === 'E'
+                  ? `Faza ${tennisKneeState.currentPhase}`
+                  : 'Opțional azi'}
+            </span>
+          </button>
+        </div>
+
+        {allPhysicalDoneToday && (
+          <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-[#1E4A2D]">
+            <Check className="h-3.5 w-3.5 stroke-[3]" />
+            <span>Ai terminat tot ce ți-ai propus pe azi — poți sta liniștit!</span>
+          </div>
+        )}
+      </div>
+
+      {/* Clean Daily-Order 5-Tab Bar: Spate -> Sală -> Tenis -> Plan (260 overview) -> PR */}
       <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {[
-          { id: 'session', label: `S#${programState.currentSessionNumber}` },
-          { id: 'yearmap', label: '260' },
-          { id: 'back', label: 'Spate' },
-          { id: 'tennis', label: 'Tenis' },
-          { id: 'skills', label: 'PR' },
+          { id: 'back', label: 'Spate', done: backDoneToday },
+          { id: 'session', label: 'Sală', done: gymDoneOrRestToday },
+          { id: 'tennis', label: 'Tenis', done: kneeDoneToday },
+          { id: 'yearmap', label: 'Plan', done: false },
+          { id: 'skills', label: 'PR', done: false },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as typeof tab)}
-            className={`rounded-lg px-1.5 py-2 text-[11px] font-bold transition ${
+            className={`relative rounded-lg px-1 py-2 text-[11px] font-bold transition ${
               tab === t.id ? 'bg-[#2C241E] text-[#F6ECE0]' : 'text-[#5C4E42] hover:bg-[#DDD0B6]'
             }`}
           >
-            {t.label}
+            <span>{t.label}</span>
+            {t.done && (
+              <span
+                className={`ml-0.5 inline-block text-[9.5px] font-black ${
+                  tab === t.id ? 'text-[#82E0A2]' : 'text-[#2D6B42]'
+                }`}
+              >
+                ✓
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -757,9 +873,141 @@ export const BarracksModule: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 1 — SESIUNEA CURENTĂ (#X / 260) */}
-      {tab === 'session' && (
+      {/* TAB 2 — SALĂ (SESIUNEA CURENTĂ SAU ECRAN LINIȘTITOR „TERMINAT PE AZI”) */}
+      {tab === 'session' && todayMainWorkout && !forceExtraSessionToday && (
         <div className="space-y-3">
+          {/* DONE-FOR-TODAY CELEBRATION CARD (NO TOMORROW CHECKBOXES SHOWN!) */}
+          <div className="space-y-3 rounded-2xl border-2 border-[#355E43] bg-gradient-to-br from-[#1F3A29] to-[#172B1F] p-4 text-[#F6ECE0] shadow-md">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#54B074] text-[#102417] shadow">
+                <Check className="h-6 w-6 stroke-[3]" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#9BE0B3]">
+                  ✓ Complet pe ziua de azi
+                </div>
+                <h3 className="font-display text-base font-bold text-white">
+                  Antrenamentul de azi este GATA!
+                </h3>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-black/25 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <strong className="text-[#FFF5E2]">
+                  {todayMainWorkout.sessionNumber ? `#${todayMainWorkout.sessionNumber} · ` : ''}
+                  {todayMainWorkout.title}
+                </strong>
+                <span className="shrink-0 rounded-full bg-[#355E43] px-2 py-0.5 text-[10px] font-bold text-[#DDF3E4] tabular-nums">
+                  {todayMainWorkout.durationMin} min
+                </span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#CBE0D2] tabular-nums">
+                {todayMainWorkout.totalVolumeKg > 0 && (
+                  <span>Volum: {Math.round(todayMainWorkout.totalVolumeKg).toLocaleString('ro-RO')} kg</span>
+                )}
+                {todayMainWorkout.treadmillKm ? (
+                  <span>
+                    · Bandă: {todayMainWorkout.treadmillKm} km
+                    {todayMainWorkout.treadmillIncline ? ` (Nivel ${todayMainWorkout.treadmillIncline})` : ''}
+                  </span>
+                ) : null}
+                <span>· {todayMainWorkout.kneePainFree ? 'Genunchi 100% OK ✓' : 'Ușor disconfort notat'}</span>
+              </div>
+
+              {todayMainWorkout.prBrokenNames && todayMainWorkout.prBrokenNames.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5 border-t border-white/10 pt-2">
+                  {todayMainWorkout.prBrokenNames.map((pr, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F5D084] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E1409]"
+                    >
+                      <Trophy className="h-3 w-3" /> PR Nou: {pr}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Calm Read-Only Preview of What's Next (NO checkboxes!) */}
+            <div className="rounded-xl border border-white/12 bg-white/8 px-3 py-2.5 text-[11.5px] text-[#DCE8DF]">
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#F2CA7A]">
+                Data viitoare (mâine sau după pauză)
+              </div>
+              <div className="mt-0.5 font-semibold text-white">
+                Continui exact de unde ai rămas: <strong>#{nextQueuedPlan.sessionNumber} — {nextQueuedPlan.title}</strong>
+              </div>
+              <div className="mt-0.5 text-[10.5px] text-[#BDD3C4]">
+                Dacă mâine iei pauză sau nu intri în aplicație, ziua se trece automat ca pauză și #{nextQueuedPlan.sessionNumber} te așteaptă!
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setPrSubTab('pr');
+                  setTab('skills');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#D8A754] px-3 py-2 text-xs font-extrabold text-[#1E150D] transition hover:bg-[#E5B869]"
+              >
+                <Trophy className="h-3.5 w-3.5" /> Vezi PR-uri & Grafice
+              </button>
+              <button
+                type="button"
+                onClick={() => setForceExtraSessionToday(true)}
+                className="text-[10.5px] font-semibold text-[#C8DEC9] underline decoration-dotted hover:text-white"
+              >
+                Fă o sesiune extra azi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2 — REST DAY ASSUMED TODAY (CALM RECOVERY CARD) */}
+      {tab === 'session' && !todayMainWorkout && recoveryStatus.isRestLoggedToday && !forceExtraSessionToday && (
+        <div className="space-y-3">
+          <div className="space-y-3 rounded-2xl border-2 border-[#C8AE82] bg-[#FAF3E2] p-4 text-[#3A2B18]">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#A97A38] text-white shadow-xs">
+                <Coffee className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#9A681D]">
+                  ☕ Zi de Pauză · Refacere
+                </div>
+                <h3 className="font-display text-base font-bold text-[#2C241E]">
+                  Azi te odihnești — ai terminat pe partea de sală!
+                </h3>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-[#5C4A36]">
+              Mușchii cresc în zilele de refacere. Când revii mâine (sau după oricâte zile de pauză), continui exact de unde ai rămas: <strong>#{nextQueuedPlan.sessionNumber} — {nextQueuedPlan.title}</strong>.
+            </p>
+            <button
+              type="button"
+              onClick={() => toggleRestDay(todayISO)}
+              className="w-full rounded-xl border border-[#C8AE82] bg-white py-2 text-xs font-bold text-[#4E3B22] hover:bg-[#EFE7D6]"
+            >
+              M-am răzgândit · Deschide #{nextQueuedPlan.sessionNumber} azi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2 — ACTIVE WORKOUT SESSION (#X) */}
+      {tab === 'session' && ((!todayMainWorkout && !recoveryStatus.isRestLoggedToday) || forceExtraSessionToday) && (
+        <div className="space-y-3">
+          {forceExtraSessionToday && (
+            <button
+              type="button"
+              onClick={() => setForceExtraSessionToday(false)}
+              className="w-full rounded-xl border border-[#355E43]/40 bg-[#E3ECDF] py-1.5 text-[11px] font-bold text-[#1F4A2F]"
+            >
+              ← Înapoi la rezumatul zilei de azi (terminat ✓)
+            </button>
+          )}
           {/* SESSION HERO CARD */}
           <div className="rounded-2xl border border-[#C8AE82]/75 bg-gradient-to-br from-[#2B2017] to-[#211912] p-3.5 text-[#F6ECE0] shadow-sm">
             {/* Top Meta Row + Prev/Next */}
@@ -976,15 +1224,20 @@ export const BarracksModule: React.FC = () => {
                   🛡️ Protecție Rotulă — Faza {tennisKneeState.currentPhase} (10–12m)
                 </span>
                 <span className="flex shrink-0 items-center gap-1 text-[10.5px] tabular-nums">
-                  {kneeMiniSavedToday ? 'Salvat ✓' : `${tennisKneeState.completedDrillsCount} ses.`}
+                  {kneeDoneToday ? 'Terminat azi ✓' : `${tennisKneeState.completedDrillsCount} ses.`}
                   {kneeMiniOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </span>
               </button>
 
               {kneeMiniOpen && (
                 <div className="mt-2.5 space-y-1.5 border-t border-[#355E43]/20 pt-2.5">
+                  {kneeDoneToday && (
+                    <div className="rounded-xl bg-[#D7EBDC] px-2.5 py-1.5 text-[11px] font-bold text-[#1D472B]">
+                      ✓ Blocul de Protecție Rotulă este salvat pe azi!
+                    </div>
+                  )}
                   {tennisKneePhaseCfg.drills.map((d) => {
-                    const checked = Boolean(kneeMiniChecked[d.id]);
+                    const checked = Boolean(kneeMiniChecked[d.id] || kneeDoneToday);
                     return (
                       <div
                         key={d.id}
@@ -1054,13 +1307,21 @@ export const BarracksModule: React.FC = () => {
                       type="button"
                       onClick={() => {
                         logTennisKneeDrill(kneeMiniStable, todayISO);
-                        setKneeMiniSavedToday(true);
-                        setKneeMiniChecked({});
+                        const allDone: Record<string, boolean> = {};
+                        tennisKneePhaseCfg.drills.forEach((dr) => {
+                          allDone[dr.id] = true;
+                        });
+                        setKneeMiniChecked(allDone);
                         playGentleChime('step');
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#2C241E] px-3 py-1.5 text-[11px] font-extrabold text-[#F5D692]"
+                      className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-extrabold ${
+                        kneeDoneToday
+                          ? 'border border-[#355E43]/40 bg-[#D7EBDC] text-[#1D472B]'
+                          : 'bg-[#2C241E] text-[#F5D692]'
+                      }`}
                     >
-                      <Check className="h-3.5 w-3.5 stroke-[3]" /> Salvează Bloc Rotulă
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                      {kneeDoneToday ? '✓ Salvat pe azi' : 'Salvează Bloc Rotulă'}
                     </button>
                   </div>
                 </div>
@@ -1069,7 +1330,7 @@ export const BarracksModule: React.FC = () => {
           )}
 
           {/* 3-STAGE SEQUENTIAL PILLS (1. Încălzire · 2. Antrenament · 3. Elasticitate) */}
-          <div className="grid grid-cols-3 gap-1.5">
+          <div ref={stageBarRef} className="grid grid-cols-3 gap-1.5 scroll-mt-2">
             <button
               type="button"
               onClick={() => setOpenStage('warmup')}
@@ -1120,18 +1381,14 @@ export const BarracksModule: React.FC = () => {
             </button>
           </div>
 
-          {/* STAGE 1: WARMUP */}
+          {/* STAGE 1: WARMUP (with big bottom CTA after checking off all warmup steps!) */}
           {openStage === 'warmup' && (
-            <div className="space-y-2 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
-              <div className="flex items-center justify-between">
+            <div className="space-y-2.5 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3">
+              <div className="flex items-center justify-between gap-2">
                 <h4 className="font-display text-xs font-bold text-[#2C241E]">{sessionPlan.warmupTitle}</h4>
-                <button
-                  type="button"
-                  onClick={() => setOpenStage('main')}
-                  className="rounded-lg bg-[#2C241E] px-2.5 py-1 text-[10px] font-bold text-[#F5D692]"
-                >
-                  Treci la Principal →
-                </button>
+                <span className="text-[10px] font-bold text-[#6B5B4D] tabular-nums">
+                  {warmupDoneCount}/{sessionPlan.warmupSteps.length}
+                </span>
               </div>
               <div className="space-y-1.5">
                 {sessionPlan.warmupSteps.map((step) => {
@@ -1189,6 +1446,14 @@ export const BarracksModule: React.FC = () => {
                   );
                 })}
               </div>
+
+              <button
+                type="button"
+                onClick={() => switchStage('main')}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2C241E] py-2.5 text-xs font-extrabold text-[#F5D692] shadow transition hover:bg-[#3B3027] active:scale-[0.99]"
+              >
+                Treci la 2. Principal ({sessionPlan.exercises.length} exerciții) →
+              </button>
             </div>
           )}
 
@@ -1495,7 +1760,7 @@ export const BarracksModule: React.FC = () => {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setOpenStage('cooldown')}
+                    onClick={() => switchStage('cooldown')}
                     className="rounded-xl border border-[#355E43]/40 bg-[#FAF6EC] px-3 py-2.5 text-xs font-bold text-[#355E43]"
                   >
                     3. Elasticitate →

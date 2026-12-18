@@ -29,11 +29,15 @@ import type {
   WorkoutEntry,
   WorkoutProgramState,
 } from '../types/cronica';
-import { computeCityState, getDayOfWeekRo, getIasiHour, getTodayISO } from '../engine/cityEngine';
+import { addDaysISO, computeCityState, daysBetweenISO, getDayOfWeekRo, getIasiHour, getTodayISO } from '../engine/cityEngine';
 import { computePlayerLevel, type PlayerLevelStatus } from '../engine/playerLevelEngine';
 import { playGentleChime } from '../lib/chime';
 import { detectNewPersonalRecords } from '../engine/barracksAnalytics';
-import { resolveWorkoutProgramState, TOTAL_SESSIONS_2027 } from '../data/workoutPlan2027';
+import {
+  computeMissingAutoRestDays,
+  resolveWorkoutProgramState,
+  TOTAL_SESSIONS_2027,
+} from '../data/workoutPlan2027';
 import { applyTennisKneeDrillOutcome, resolveTennisKneeState } from '../data/tennisKneePlan';
 import { canAfford, DISTRICTS, getBuildableSpec, getConstructionLevelName, getUpgradeCost } from '../data/cityBuilderCatalog';
 import {
@@ -465,6 +469,30 @@ export const CronicaProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     setLevelUpBanner(null);
   }, []);
+
+  // Auto-log missed past days (between first main workout and yesterday) as automatic Rest Days
+  // so away / unopened days are tracked as recovery while the session queue stays paused at #X!
+  useEffect(() => {
+    if (!loaded) return;
+    const prog = resolveWorkoutProgramState(state.profile.workoutProgramState);
+    const missing = computeMissingAutoRestDays(state.workouts, prog, todayISO, daysBetweenISO, addDaysISO);
+    if (missing.length === 0) return;
+
+    const nowIso = new Date().toISOString();
+    const mergedRest = Array.from(new Set([...prog.restDaysLogged, ...missing])).sort();
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        workoutProgramState: {
+          ...resolveWorkoutProgramState(prev.profile.workoutProgramState),
+          restDaysLogged: mergedRest,
+        },
+        updatedAt: nowIso,
+      },
+      lastUpdatedAt: nowIso,
+    }));
+  }, [loaded, todayISO, state.workouts, state.profile.workoutProgramState]);
 
   // Trigger joyful standalone Player Level-Up banner + chime whenever playerLevel increases
   useEffect(() => {

@@ -2288,11 +2288,46 @@ export function computeSessionPrescriptions2027(
 
 export interface RecoveryCadenceStatus {
   daysSinceLastWorkout: number | null;
+  restDaysSinceLastWorkout: number;
   consecutiveWorkoutDays: number;
   lastWorkoutDate: string | null;
   isRestLoggedToday: boolean;
   tone: 'rest_suggested' | 'recovered' | 'neutral';
   message: string;
+}
+
+/**
+ * Finds all past calendar days strictly between the user's first main workout date
+ * and yesterday (todayISO - 1) that had no main workout, so days away / unopened app
+ * are automatically logged as Rest Days while the session queue stays paused at #X.
+ */
+export function computeMissingAutoRestDays(
+  workouts: WorkoutEntry[],
+  programState: WorkoutProgramState,
+  todayISO: string,
+  daysBetweenFn: (a: string, b: string) => number,
+  addDaysFn: (iso: string, delta: number) => string
+): string[] {
+  const realWorkouts = workouts.filter((w) => w.templateId !== 'back_only');
+  if (realWorkouts.length === 0) return [];
+  const workoutDateSet = new Set(realWorkouts.map((w) => w.date));
+  const sortedDates = Array.from(workoutDateSet).sort();
+  const firstDate = sortedDates[0];
+  const yesterday = addDaysFn(todayISO, -1);
+  if (firstDate >= yesterday) return [];
+
+  const existingRest = new Set(programState.restDaysLogged);
+  const span = Math.min(400, Math.max(0, daysBetweenFn(firstDate, yesterday)));
+  const missing: string[] = [];
+
+  for (let i = 1; i <= span; i++) {
+    const d = addDaysFn(firstDate, i);
+    if (d > yesterday) break;
+    if (!workoutDateSet.has(d) && !existingRest.has(d)) {
+      missing.push(d);
+    }
+  }
+  return missing;
 }
 
 export function computeRecoveryStatus2027(
@@ -2309,16 +2344,18 @@ export function computeRecoveryStatus2027(
   if (uniqueDates.length === 0) {
     return {
       daysSinceLastWorkout: null,
+      restDaysSinceLastWorkout: 0,
       consecutiveWorkoutDays: 0,
       lastWorkoutDate: null,
       isRestLoggedToday,
       tone: 'recovered',
-      message: `Gata pentru Sesiunea #${programState.currentSessionNumber}!`,
+      message: `Începi de la Antrenamentul #${programState.currentSessionNumber} — pauzele ți le iei flexibil, iar planul te așteaptă exact unde ai rămas.`,
     };
   }
 
   const lastWorkoutDate = uniqueDates[uniqueDates.length - 1];
   const daysSince = Math.max(0, daysBetweenFn(lastWorkoutDate, todayISO));
+  const restDaysBetween = Math.max(0, daysSince - 1);
 
   // Count consecutive workout days ending on todayISO or yesterday
   const dateSet = new Set(uniqueDates);
@@ -2329,37 +2366,55 @@ export function computeRecoveryStatus2027(
     cursor = addDaysFn(cursor, -1);
   }
 
-  if (streak >= 3) {
+  if (streak >= 3 && !dateSet.has(todayISO)) {
     return {
       daysSinceLastWorkout: daysSince,
+      restDaysSinceLastWorkout: restDaysBetween,
       consecutiveWorkoutDays: streak,
       lastWorkoutDate,
       isRestLoggedToday,
       tone: 'rest_suggested',
-      message: `Ai ${streak} sesiuni la rând — mâine e ideală o zi de pauză pentru refacere musculară.`,
+      message: `Ai ${streak} zile de sală la rând — azi ar fi ideală o zi de pauză pentru refacere musculară (continui mâine de la #${programState.currentSessionNumber}).`,
     };
   }
 
-  if (daysSince >= 2) {
+  if (streak >= 3) {
     return {
       daysSinceLastWorkout: daysSince,
+      restDaysSinceLastWorkout: restDaysBetween,
+      consecutiveWorkoutDays: streak,
+      lastWorkoutDate,
+      isRestLoggedToday,
+      tone: 'rest_suggested',
+      message: `Ai ${streak} zile de sală la rând — mâine e ideală o zi de pauză pentru refacere!`,
+    };
+  }
+
+  if (restDaysBetween >= 1) {
+    return {
+      daysSinceLastWorkout: daysSince,
+      restDaysSinceLastWorkout: restDaysBetween,
       consecutiveWorkoutDays: streak,
       lastWorkoutDate,
       isRestLoggedToday,
       tone: 'recovered',
-      message: `Ești refăcut complet (${daysSince}z pauză) — gata pentru Sesiunea #${programState.currentSessionNumber}!`,
+      message:
+        restDaysBetween === 1
+          ? `Ai avut 1 zi de pauză (înregistrată automat) — continui exact de unde ai rămas, de la #${programState.currentSessionNumber}!`
+          : `Ai avut ${restDaysBetween} zile de pauză (înregistrate automat) — ești refăcut complet și continui de la #${programState.currentSessionNumber}!`,
     };
   }
 
   return {
     daysSinceLastWorkout: daysSince,
+    restDaysSinceLastWorkout: 0,
     consecutiveWorkoutDays: streak,
     lastWorkoutDate,
     isRestLoggedToday,
     tone: 'neutral',
     message:
       daysSince === 0
-        ? 'Antrenament bifat azi — refacere bună!'
-        : `Ultimul antrenament: ieri · ritm excelent pentru Sesiunea #${programState.currentSessionNumber}.`,
+        ? 'Antrenamentul de azi este gata — refacere bună!'
+        : `Ultimul antrenament: ieri · ritm excelent pentru #${programState.currentSessionNumber}.`,
   };
 }

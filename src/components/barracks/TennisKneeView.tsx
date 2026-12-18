@@ -74,6 +74,11 @@ export const TennisKneeView: React.FC<TennisKneeViewProps> = ({ onOpenVisualGuid
   }, [timerSec]);
 
   const phaseCfg = useMemo(() => getTennisKneePhaseConfig(viewingPhase), [viewingPhase]);
+  const todayEntry = useMemo(
+    () => [...tk.recentStabilityLog].reverse().find((e) => e.date === todayISO) || null,
+    [tk.recentStabilityLog, todayISO]
+  );
+  const doneToday = Boolean(todayEntry);
 
   const handleSelectPhase = (target: TennisKneePhaseNumber) => {
     setViewingPhase(target);
@@ -91,8 +96,12 @@ export const TennisKneeView: React.FC<TennisKneeViewProps> = ({ onOpenVisualGuid
   const handleSaveDrillSession = () => {
     logTennisKneeDrill(sensationStable, todayISO);
     playGentleChime('complete');
-    setCheckedDrills({});
-    setSensationStable(true);
+    // Keep all drills visually checked for today so user clearly sees today is DONE!
+    const allChecked: Record<string, boolean> = {};
+    phaseCfg.drills.forEach((d) => {
+      allChecked[d.id] = true;
+    });
+    setCheckedDrills(allChecked);
   };
 
   const toggleManualTest = (key: ManualGreenLightKey) => {
@@ -106,6 +115,23 @@ export const TennisKneeView: React.FC<TennisKneeViewProps> = ({ onOpenVisualGuid
 
   return (
     <div className="space-y-3">
+      {/* CLEAR DONE-FOR-TODAY BANNER (persists across reloads!) */}
+      {doneToday && todayEntry && (
+        <div className="flex items-center gap-2.5 rounded-2xl border-2 border-[#355E43]/55 bg-[#E0EFE3] p-3 text-xs text-[#1B4229]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#355E43] text-white shadow-xs">
+            <Check className="h-4 w-4 stroke-[3]" />
+          </div>
+          <div>
+            <div className="font-display text-sm font-bold">Protecția Rotulei pe azi este GATA ✓</div>
+            <div className="text-[10.5px] font-medium text-[#2E583D]">
+              {todayEntry.stable
+                ? 'Genunchi 100% stabil azi — poți sta liniștit până la următoarea sesiune!'
+                : 'Înregistrat cu ușor disconfort — faza rămâne protejată până la refacere.'}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* HERO READINESS & GREEN LIGHT STATUS CARD */}
       <div
         className={`rounded-2xl border-2 p-3.5 shadow-sm ${
@@ -237,7 +263,7 @@ export const TennisKneeView: React.FC<TennisKneeViewProps> = ({ onOpenVisualGuid
       {/* 4 DRILLS OF SELECTED PHASE + SENSATION SELECTOR */}
       <div className="space-y-1.5">
         {phaseCfg.drills.map((drill) => {
-          const done = Boolean(checkedDrills[drill.id]);
+          const done = Boolean(checkedDrills[drill.id] || (doneToday && viewingPhase === tk.currentPhase));
           const isOpen = expandedCueId === drill.id;
           return (
             <div
@@ -345,10 +371,16 @@ export const TennisKneeView: React.FC<TennisKneeViewProps> = ({ onOpenVisualGuid
           <button
             type="button"
             onClick={handleSaveDrillSession}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2C241E] py-2.5 text-xs font-extrabold text-[#F5D692] shadow transition hover:bg-[#3E3228]"
+            className={`flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold shadow transition ${
+              doneToday
+                ? 'border border-[#355E43]/45 bg-[#DFEFE2] text-[#1F4A2F] hover:bg-[#D2E8D6]'
+                : 'bg-[#2C241E] text-[#F5D692] hover:bg-[#3E3228]'
+            }`}
           >
             <Check className="h-4 w-4 stroke-[3]" />
-            Salvează Bloc Rotulă — Faza {tk.currentPhase}
+            {doneToday
+              ? `✓ Salvat pe azi (Faza ${tk.currentPhase}) — adaugă un bloc extra`
+              : `Salvează Bloc Rotulă — Faza ${tk.currentPhase}`}
           </button>
         </div>
       </div>

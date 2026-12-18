@@ -61,11 +61,14 @@ export const YearMap2027View: React.FC<YearMap2027ViewProps> = ({
       {/* Annual Progress Summary Strip */}
       <div className="rounded-2xl border border-[#D8CAB0] bg-[#EFE7D6] p-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-display font-bold text-[#2C241E]">Harta 2027 · 260 Sesiuni</span>
+          <span className="font-display font-bold text-[#2C241E]">Planul Anual Flexibil (260 antrenamente)</span>
           <span className="font-extrabold text-[#355E43] tabular-nums">
             {completedSet.size} / {TOTAL_SESSIONS_2027} ({totalPct}%)
           </span>
         </div>
+        <p className="mt-1 text-[10.5px] leading-snug text-[#5C4E42]">
+          Privire de ansamblu (nu depinde de zilele săptămânii): 52 cicluri × 5 tipuri (A–E). Zilele în care iei pauză sau lipsești se înregistrează automat ca pauză, iar tu continui mereu exact de unde ai rămas.
+        </p>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#DDD0B6]">
           <div
             style={{ width: `${Math.max(2, totalPct)}%` }}
