@@ -45,6 +45,8 @@ import type { LoggedExercise } from '../../types/cronica';
 import { LiveBackRoutineCoach } from '../barracks/LiveBackRoutineCoach';
 import { TennisKneeView } from '../barracks/TennisKneeView';
 import { YearMap2027View } from '../barracks/YearMap2027View';
+import { ExerciseGuideModal, ExerciseGuideThumbButton } from '../barracks/ExerciseGuideModal';
+import type { ExerciseVisualGuide } from '../../data/exerciseGuides';
 
 const LIVE_WORKOUT_KEY = 'cronica_live_workout_started_at';
 
@@ -63,6 +65,12 @@ export const BarracksModule: React.FC = () => {
   } = useCronica();
 
   const [tab, setTab] = useState<'session' | 'yearmap' | 'back' | 'tennis' | 'skills'>('session');
+  const [activeVisualGuide, setActiveVisualGuide] = useState<{
+    guide: ExerciseVisualGuide;
+    title?: string;
+  } | null>(null);
+  const openVisualGuide = (guide: ExerciseVisualGuide, title?: string) =>
+    setActiveVisualGuide({ guide, title });
   const [prSubTab, setPrSubTab] = useState<'pr' | 'history'>('pr');
   const [kneeMiniOpen, setKneeMiniOpen] = useState(false);
   const [kneeMiniChecked, setKneeMiniChecked] = useState<Record<string, boolean>>({});
@@ -392,6 +400,7 @@ export const BarracksModule: React.FC = () => {
           currentSessionNumber={programState.currentSessionNumber}
           completedSessionNumbers={programState.completedSessionNumbers}
           equipmentConfig={equipmentConfig}
+          onOpenVisualGuide={openVisualGuide}
           onSelectSession={(num) => {
             setActiveSessionNum(num);
             setTab('session');
@@ -405,6 +414,7 @@ export const BarracksModule: React.FC = () => {
           defaultPhase={currentProgramPhase}
           postureStats={postureStats}
           alreadyDoneToday={Boolean(todayLog.habits.back_routine)}
+          onOpenVisualGuide={openVisualGuide}
           onComplete={({ phase, planMode, durationMin: backDur }) => {
             if (!postureStats.loggedBackOnlyToday) {
               addWorkout({
@@ -426,7 +436,7 @@ export const BarracksModule: React.FC = () => {
       )}
 
       {/* TAB 4 — PROTECȚIE ROTULĂ & REVENIRE LA TENIS (4 FAZE + 5 TESTE LUMINĂ VERDE) */}
-      {tab === 'tennis' && <TennisKneeView />}
+      {tab === 'tennis' && <TennisKneeView onOpenVisualGuide={openVisualGuide} />}
 
       {/* TAB 5 — SKILL TREE, PR-URI & ISTORIC */}
       {tab === 'skills' && (
@@ -976,28 +986,38 @@ export const BarracksModule: React.FC = () => {
                   {tennisKneePhaseCfg.drills.map((d) => {
                     const checked = Boolean(kneeMiniChecked[d.id]);
                     return (
-                      <button
+                      <div
                         key={d.id}
-                        type="button"
-                        onClick={() => setKneeMiniChecked((prev) => ({ ...prev, [d.id]: !prev[d.id] }))}
-                        className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        className={`flex w-full items-center gap-2 rounded-xl border px-2 py-1.5 text-[11px] transition ${
                           checked ? 'border-[#355E43]/40 bg-[#D7E9DA]' : 'border-[#C6DAC9] bg-white'
                         }`}
                       >
-                        <div
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                            checked ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#9EB8A3]'
-                          }`}
+                        <ExerciseGuideThumbButton
+                          exerciseId={d.id}
+                          exerciseName={d.name}
+                          onOpen={openVisualGuide}
+                          size="sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setKneeMiniChecked((prev) => ({ ...prev, [d.id]: !prev[d.id] }))}
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
                         >
-                          {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-                        </div>
-                        <span className={`min-w-0 flex-1 font-bold ${checked ? 'text-[#224A30] line-through' : 'text-[#2C241E]'}`}>
-                          {d.order}. {d.name}
-                        </span>
-                        <span className="shrink-0 text-[10px] font-semibold text-[#4E6354] tabular-nums">
-                          {d.prescription}
-                        </span>
-                      </button>
+                          <div
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                              checked ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#9EB8A3]'
+                            }`}
+                          >
+                            {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                          </div>
+                          <span className={`min-w-0 flex-1 font-bold ${checked ? 'text-[#224A30] line-through' : 'text-[#2C241E]'}`}>
+                            {d.order}. {d.name}
+                          </span>
+                          <span className="shrink-0 text-[10px] font-semibold text-[#4E6354] tabular-nums">
+                            {d.prescription}
+                          </span>
+                        </button>
+                      </div>
                     );
                   })}
 
@@ -1119,10 +1139,16 @@ export const BarracksModule: React.FC = () => {
                   return (
                     <div
                       key={step.id}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-2 py-1.5 text-xs ${
                         checked ? 'border-[#355E43]/40 bg-[#E3ECDF]' : 'border-[#E2D6C0] bg-white'
                       }`}
                     >
+                      <ExerciseGuideThumbButton
+                        exerciseId={step.id}
+                        exerciseName={step.label}
+                        onOpen={openVisualGuide}
+                        size="sm"
+                      />
                       <button
                         type="button"
                         onClick={() => setWarmupChecked((prev) => ({ ...prev, [step.id]: !prev[step.id] }))}
@@ -1209,7 +1235,15 @@ export const BarracksModule: React.FC = () => {
               {sessionPlan.hasTreadmill && (
                 <div className="space-y-2 rounded-2xl border border-[#B8CDD6] bg-[#EDF5F7] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#1E4456]">Bandă Fitronic D6000</span>
+                    <div className="flex items-center gap-2">
+                      <ExerciseGuideThumbButton
+                        exerciseId="fitronic_cardio"
+                        exerciseName="Mers înclinat Fitronic D6000"
+                        onOpen={openVisualGuide}
+                        size="sm"
+                      />
+                      <span className="text-xs font-extrabold text-[#1E4456]">Bandă Fitronic D6000</span>
+                    </div>
                     <span className="rounded-full bg-[#3A6F8F] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
                       Nivel {fitronicLevel} / 20
                     </span>
@@ -1262,8 +1296,14 @@ export const BarracksModule: React.FC = () => {
                       key={`${spec.id}-${exIdx}`}
                       className="space-y-2 rounded-2xl border border-[#D8CAB0] bg-[#FAF6EC] p-3"
                     >
-                      {/* Exercise Header */}
+                      {/* Exercise Header with 1-Tap Visual Illustration Thumb */}
                       <div className="flex items-start justify-between gap-2">
+                        <ExerciseGuideThumbButton
+                          exerciseId={spec.id}
+                          exerciseName={spec.name}
+                          onOpen={openVisualGuide}
+                          size="md"
+                        />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold leading-snug text-[#2C241E]">
                             {exIdx + 1}. {spec.name}
@@ -1488,10 +1528,16 @@ export const BarracksModule: React.FC = () => {
                   return (
                     <div
                       key={step.id}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-2 py-1.5 text-xs ${
                         checked ? 'border-[#355E43]/40 bg-[#E3ECDF]' : 'border-[#E2D6C0] bg-white'
                       }`}
                     >
+                      <ExerciseGuideThumbButton
+                        exerciseId={step.id}
+                        exerciseName={step.label}
+                        onOpen={openVisualGuide}
+                        size="sm"
+                      />
                       <button
                         type="button"
                         onClick={() => setCooldownChecked((prev) => ({ ...prev, [step.id]: !prev[step.id] }))}
@@ -1545,6 +1591,13 @@ export const BarracksModule: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* v10.4 Illustrated Visual Guide Modal (100% Exercise Coverage) */}
+      <ExerciseGuideModal
+        guide={activeVisualGuide?.guide || null}
+        displayTitle={activeVisualGuide?.title}
+        onClose={() => setActiveVisualGuide(null)}
+      />
     </div>
   );
 };

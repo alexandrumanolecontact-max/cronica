@@ -26,6 +26,8 @@ import {
   type PostureStatsSummary,
 } from '../../data/posturePlan2027';
 import { playGentleChime } from '../../lib/chime';
+import { resolveExerciseGuide, type ExerciseVisualGuide } from '../../data/exerciseGuides';
+import { ExerciseGuideThumbButton, ExerciseVisualFrame } from './ExerciseGuideModal';
 
 export interface PostureCompletionPayload {
   phase: PosturePhaseNumber;
@@ -38,6 +40,7 @@ interface LiveBackRoutineCoachProps {
   postureStats: PostureStatsSummary;
   alreadyDoneToday: boolean;
   onComplete: (payload: PostureCompletionPayload) => void;
+  onOpenVisualGuide?: (guide: ExerciseVisualGuide, title?: string) => void;
 }
 
 export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
@@ -45,6 +48,7 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
   postureStats,
   alreadyDoneToday,
   onComplete,
+  onOpenVisualGuide,
 }) => {
   const [selectedPhase, setSelectedPhase] = useState<PosturePhaseNumber>(defaultPhase);
   const [planMode, setPlanMode] = useState<PosturePlanMode>('A');
@@ -288,6 +292,26 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
             </div>
           </div>
 
+          {/* LIVE ANIMATED POSTURE ILLUSTRATION RIGHT INSIDE GUIDED PLAYER! */}
+          <button
+            type="button"
+            onClick={() =>
+              onOpenVisualGuide?.(resolveExerciseGuide(currentStep.id, currentStep.name), currentStep.name)
+            }
+            className="relative block w-full overflow-hidden rounded-2xl border border-[#C8AE82]/60 bg-[#FAF6EC] shadow-inner transition hover:brightness-[0.98]"
+            title="Apasă pentru ghidul detaliat în 3 pași"
+          >
+            <div className="aspect-[6/4] w-full">
+              <ExerciseVisualFrame
+                guide={resolveExerciseGuide(currentStep.id, currentStep.name)}
+                animated
+              />
+            </div>
+            <span className="pointer-events-none absolute bottom-1.5 right-2 rounded-full bg-[#2C241E]/80 px-2 py-0.5 text-[9.5px] font-bold text-[#F5D692]">
+              Apasă pt. pași detaliați
+            </span>
+          </button>
+
           <p className="rounded-xl bg-white/8 p-2.5 text-xs leading-relaxed text-[#E3ECE6]">{currentStep.cue}</p>
 
           {currentStep.kneelingMatTip && (
@@ -455,11 +479,19 @@ export const LiveBackRoutineCoach: React.FC<LiveBackRoutineCoachProps> = ({
                     checked ? 'border-[#355E43]/40 bg-[#E3ECDF]' : 'border-[#D8CAB0] bg-[#FAF6EC]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 px-3 py-2">
+                  <div className="flex items-center gap-2 px-2.5 py-2">
+                    {onOpenVisualGuide && (
+                      <ExerciseGuideThumbButton
+                        exerciseId={step.id}
+                        exerciseName={step.name}
+                        onOpen={onOpenVisualGuide}
+                        size="sm"
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => setCheckedIds((prev) => ({ ...prev, [step.id]: !prev[step.id] }))}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
                       <div
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${

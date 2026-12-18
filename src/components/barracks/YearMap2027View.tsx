@@ -9,12 +9,15 @@ import {
   TOTAL_SESSIONS_2027,
 } from '../../data/workoutPlan2027';
 import { calculatePlateLoading, type EquipmentConfig } from '../../engine/plateCalculator';
+import type { ExerciseVisualGuide } from '../../data/exerciseGuides';
+import { ExerciseGuideThumbButton } from './ExerciseGuideModal';
 
 interface YearMap2027ViewProps {
   currentSessionNumber: number;
   completedSessionNumbers: number[];
   equipmentConfig: EquipmentConfig;
   onSelectSession: (sessionNumber: number) => void;
+  onOpenVisualGuide?: (guide: ExerciseVisualGuide, title?: string) => void;
 }
 
 export const YearMap2027View: React.FC<YearMap2027ViewProps> = ({
@@ -22,6 +25,7 @@ export const YearMap2027View: React.FC<YearMap2027ViewProps> = ({
   completedSessionNumbers,
   equipmentConfig,
   onSelectSession,
+  onOpenVisualGuide,
 }) => {
   const initialPhase = useMemo(
     () => (MACRO_PHASES_2027.find((p) => currentSessionNumber >= p.sessionRange[0] && currentSessionNumber <= p.sessionRange[1])?.phase ?? 1),
@@ -224,12 +228,22 @@ export const YearMap2027View: React.FC<YearMap2027ViewProps> = ({
             return (
               <div
                 key={`${ex.id}-${i}`}
-                className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-[#FAF6EC] px-2.5 py-1.5 text-[11px]"
+                className="flex items-center justify-between gap-2 rounded-lg bg-[#FAF6EC] px-2 py-1.5 text-[11px]"
               >
-                <span className="font-semibold text-[#2C241E]">
-                  {i + 1}. {ex.name}
-                </span>
-                <span className="text-[10px] font-bold text-[#6B5B4D] tabular-nums">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  {onOpenVisualGuide && (
+                    <ExerciseGuideThumbButton
+                      exerciseId={ex.id}
+                      exerciseName={ex.name}
+                      onOpen={onOpenVisualGuide}
+                      size="sm"
+                    />
+                  )}
+                  <span className="font-semibold leading-snug text-[#2C241E]">
+                    {i + 1}. {ex.name}
+                  </span>
+                </div>
+                <span className="shrink-0 text-[10px] font-bold text-[#6B5B4D] tabular-nums">
                   {ex.sets}×{ex.repsLabel} · {ex.benchAngle}
                   {ex.equipment !== 'bodyweight' && ex.equipment !== 'treadmill' ? ` · ${plates.platesKg}kg` : ''}
                 </span>

@@ -25,8 +25,14 @@ import {
   type TennisKneePhaseNumber,
 } from '../../data/tennisKneePlan';
 import { playGentleChime } from '../../lib/chime';
+import type { ExerciseVisualGuide } from '../../data/exerciseGuides';
+import { ExerciseGuideThumbButton } from './ExerciseGuideModal';
 
-export const TennisKneeView: React.FC = () => {
+interface TennisKneeViewProps {
+  onOpenVisualGuide?: (guide: ExerciseVisualGuide, title?: string) => void;
+}
+
+export const TennisKneeView: React.FC<TennisKneeViewProps> = ({ onOpenVisualGuide }) => {
   const { state, todayISO, logTennisKneeDrill, updateTennisKneeState } = useCronica();
 
   const tk = useMemo(
@@ -240,11 +246,19 @@ export const TennisKneeView: React.FC = () => {
                 done ? 'border-[#355E43]/40 bg-[#E3ECDF]' : 'border-[#D8CAB0] bg-[#FAF6EC]'
               }`}
             >
-              <div className="flex items-center gap-2 px-3 py-2">
+              <div className="flex items-center gap-2 px-2.5 py-2">
+                {onOpenVisualGuide && (
+                  <ExerciseGuideThumbButton
+                    exerciseId={drill.id}
+                    exerciseName={drill.name}
+                    onOpen={onOpenVisualGuide}
+                    size="sm"
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setCheckedDrills((prev) => ({ ...prev, [drill.id]: !prev[drill.id] }))}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
                   <div
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
@@ -410,38 +424,50 @@ export const TennisKneeView: React.FC = () => {
               : tk.greenLightTests[crit.id as ManualGreenLightKey];
 
             return (
-              <button
+              <div
                 key={crit.id}
-                type="button"
-                disabled={isAuto}
-                onClick={() => !isAuto && toggleManualTest(crit.id as ManualGreenLightKey)}
-                className={`flex w-full items-start gap-2.5 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                className={`flex w-full items-start gap-2 rounded-xl border px-2 py-2 text-xs transition ${
                   passed
                     ? 'border-[#355E43]/45 bg-[#DFEFE2]'
                     : 'border-[#D8CAB0] bg-[#FAF6EC] hover:border-[#B69868]'
-                } ${isAuto ? 'cursor-default' : ''}`}
+                }`}
               >
-                <div
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                    passed ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A] bg-white'
-                  }`}
+                {onOpenVisualGuide && !isAuto && (
+                  <ExerciseGuideThumbButton
+                    exerciseId={crit.id}
+                    exerciseName={crit.title}
+                    onOpen={onOpenVisualGuide}
+                    size="sm"
+                  />
+                )}
+                <button
+                  type="button"
+                  disabled={isAuto}
+                  onClick={() => !isAuto && toggleManualTest(crit.id as ManualGreenLightKey)}
+                  className={`flex min-w-0 flex-1 items-start gap-2 text-left ${isAuto ? 'cursor-default' : ''}`}
                 >
-                  {passed && <Check className="h-3 w-3 stroke-[3]" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className={`font-bold leading-snug ${passed ? 'text-[#1F4A2F]' : 'text-[#2C241E]'}`}>
-                      {crit.order}. {crit.title}
-                    </span>
-                    {isAuto && (
-                      <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#355E43] tabular-nums">
-                        {greenLight.lowerPainFreeCount}/25
-                      </span>
-                    )}
+                  <div
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      passed ? 'border-[#355E43] bg-[#355E43] text-white' : 'border-[#B6A58A] bg-white'
+                    }`}
+                  >
+                    {passed && <Check className="h-3 w-3 stroke-[3]" />}
                   </div>
-                  <p className="mt-0.5 text-[10.5px] text-[#5C4E42]">{crit.detail}</p>
-                </div>
-              </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className={`font-bold leading-snug ${passed ? 'text-[#1F4A2F]' : 'text-[#2C241E]'}`}>
+                        {crit.order}. {crit.title}
+                      </span>
+                      {isAuto && (
+                        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#355E43] tabular-nums">
+                          {greenLight.lowerPainFreeCount}/25
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[10.5px] text-[#5C4E42]">{crit.detail}</p>
+                  </div>
+                </button>
+              </div>
             );
           })}
         </div>
