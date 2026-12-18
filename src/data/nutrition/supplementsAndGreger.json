@@ -1,0 +1,121 @@
+{
+  "suplimente": [
+    {
+      "id": "proteina",
+      "nume": "Pudră Proteică (2 cupe)",
+      "doza": "2 cupe = 22 g proteină (~115 kcal, 0.5 g grăsimi saturate)",
+      "frecventa": "Zilnic (7/7 zile)",
+      "timingForta": "Inclusă automat în masa marcată a zilei (fie în Mic Dejun, fie ca Shake la Gustare 16:30–17:00).",
+      "timingCardioPauza": "Dimineața la Mic Dejun (în terci, clătite sau chia pudding) — taie pofta de dulce toată ziua."
+    },
+    {
+      "id": "creatina",
+      "nume": "Creatină Monohidrat (1 cupă)",
+      "doza": "1 cupă = ~2,4 g",
+      "frecventa": "Zilnic (7/7 zile), tot anul, fără pauze",
+      "timingForta": "Imediat după antrenament, cu 300–400 ml apă și carbohidrați (în shake cu banană sau la cină).",
+      "timingCardioPauza": "Dimineața la Mic Dejun, cu 300–400 ml apă.",
+      "nota": "În primele 10–14 zile cântarul poate urca cu 0,5–1 kg (apă intracelulară în mușchi, nu grăsime)."
+    }
+  ],
+  "dailyGregerChecklist": [
+    {
+      "id": "apa",
+      "label": "Apă / Lichide 2 L (+ bonus spre 2,5–3 L)",
+      "motiv": "Țintă ideală 2 L/zi (+ bonus în zilele de forță) — esențială pentru digestia blândă și creatină."
+    },
+    {
+      "id": "in",
+      "label": "Semințe de in MĂCINATE (1–2 linguri)",
+      "motiv": "Top aliment anti-LDL, Omega-3 ALA și fibre solubile."
+    },
+    {
+      "id": "turmeric",
+      "label": "Turmeric (1/2 lgț) + Piper negru",
+      "motiv": "Antiinflamator puternic; piperul crește absorbția curcuminei."
+    },
+    {
+      "id": "fructe_padure",
+      "label": "Fructe de pădure (80–100 g)",
+      "motiv": "Cea mai mare densitate de antioxidanți (antocianine)."
+    },
+    {
+      "id": "ceai",
+      "label": "Ceai verde (1–2 căni) sau Hibiscus (1 cană)",
+      "motiv": "Protecție vasculară și antioxidanți (cu puțină lămâie)."
+    },
+    {
+      "id": "zero_zahar",
+      "label": "Zero zahăr adăugat toată ziua",
+      "motiv": "Dulce doar din fructe, cacao 100% și scorțișoară Ceylon."
+    }
+  ],
+  "condimenteFarmacie": [
+    {
+      "nume": "Turmeric + Piper negru",
+      "doza": "1/2 lgț + 1 vârf/zi",
+      "beneficiu": "Antiinflamator, protecție celulară",
+      "utilizare": "Pui la tavă, orez basmati, supe cremă"
+    },
+    {
+      "nume": "Scorțișoară Ceylon",
+      "doza": "1/2–1 lgț/zi",
+      "beneficiu": "Stabilizează glicemia, taie pofta de dulce",
+      "utilizare": "Ovăz, Skyr, clătite, mere coapte"
+    },
+    {
+      "nume": "Usturoi proaspăt",
+      "doza": "1–2 căței/zi",
+      "beneficiu": "Cardiovascular & imunitate (zdrobește și așteaptă 10 min înainte de gătire!)",
+      "utilizare": "Pește, pui, legume la cuptor, supe"
+    },
+    {
+      "nume": "Ghimbir (ras/pudră)",
+      "doza": "1/2 lgț/zi",
+      "beneficiu": "Golire gastrică rapidă, reduce febra musculară",
+      "utilizare": "Supă cremă de linte, piure cartof dulce, ceai"
+    },
+    {
+      "nume": "Chimion & Coriandru măcinat",
+      "doza": "1/2 lgț la gătit",
+      "beneficiu": "Anti-balonare, ajută digestia lintei și cruciferelor",
+      "utilizare": "Supă cremă linte, pilaf, carne la tavă"
+    },
+    {
+      "nume": "Cacao pudră 100% degresată",
+      "doza": "1 lgț–1 lg/zi",
+      "beneficiu": "Flavonoide pentru vasele de sânge, înlocuiește dulciurile",
+      "utilizare": "Overnight oats, mousse din Skyr"
+    },
+    {
+      "nume": "Drojdie inactivă (fulgi)",
+      "doza": "1–2 linguri/zi",
+      "beneficiu": "Gust de parmezan cu 0 colesterol, complex B + proteine",
+      "utilizare": "Paste, supe cremă, piureuri"
+    },
+    {
+      "nume": "Ierburi (Rozmarin, Oregano, Cimbru, Mărar, Pătrunjel)",
+      "doza": "Generos, zilnic",
+      "beneficiu": "Antioxidanți concentrați, reduc nevoia de sare",
+      "utilizare": "Pește, cartofi, curcan, sosuri"
+    },
+    {
+      "nume": "Boia dulce & Boia afumată",
+      "doza": "1 lgț la tavă",
+      "beneficiu": "Carotenoizi + aromă de grătar fără prăjire",
+      "utilizare": "Pui, curcan, chiftele, hummus"
+    },
+    {
+      "nume": "Ceai verde & Ceai de Hibiscus",
+      "doza": "2–3 căni/zi",
+      "beneficiu": "Top băuturi longevitate Greger (EGCG + suport tensiune)",
+      "utilizare": "Ceai verde dimineața, Hibiscus după-amiaza"
+    }
+  ],
+  "reguliSigurantaDigestiva": [
+    "Fără nuci/alune întregi, semințe întregi nehidratate sau popcorn — folosește DOAR unt 100% fin (cremos), nuci măcinate fin, in măcinat și chia hidratată complet.",
+    "Legumele se gătesc mereu moale (abur, cuptor, înăbușite sau supe cremă); evită salatele crude voluminoase și cojile tari (ardei, mere/pere cu coajă groasă).",
+    "Proteina și creatina se iau zilnic cu hidratare țintă de 2 L apă/zi (+ bonus spre 2,5–3 L în zilele de forță).",
+    "Grăsimi saturate sub 15–18 g/zi pentru protecția cardiovasculară și scăderea LDL."
+  ]
+}

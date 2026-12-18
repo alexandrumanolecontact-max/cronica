@@ -1,0 +1,1335 @@
+{
+  "metadata": {
+    "portieBaza": 1,
+    "nota": "Toate cantitatile de ingrediente si macro-urile sunt strict pentru 1 persoana. La 2 persoane se dubleaza doar ingredientele."
+  },
+  "meals": [
+    {
+      "id": "MD1",
+      "categorie": "mic_dejun",
+      "titlu": "Terci de ovăz proteic cu afine (Baza Greger)",
+      "tipGatire": "Rapid",
+      "timpMinute": 8,
+      "continePudraProteica": true,
+      "descriereVizuala": "Un bol cald, cremos, colorat mov-violaceu din fructele de pădure ușor încălzite, cu textură fină de budincă. Pudra proteică se amestecă la final, după ce terciul se răcorește 2 minute.",
+      "condimente": [
+        "Scorțișoară Ceylon (1/2 linguriță)",
+        "Extract de vanilie (opțional)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 465,
+        "proteina": 37,
+        "grasimiSaturate": 2
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Fulgi de ovăz fini",
+          "cantitate": 50,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Lapte de soia neîndulcit",
+          "cantitate": 200,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Pudră proteică (2 cupe = 22g proteină)",
+          "cantitate": 2,
+          "unitate": "cupe",
+          "raion": "Suplimente",
+          "esteCamara": true
+        },
+        {
+          "nume": "Semințe de in măcinate",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Fructe de pădure (afine/zmeură congelate sau proaspete)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "MD2",
+      "categorie": "mic_dejun",
+      "titlu": "Omletă verde slabă cu spanac + pâine cu maia",
+      "tipGatire": "Rapid",
+      "timpMinute": 10,
+      "continePudraProteica": false,
+      "descriereVizuala": "O omletă pufoasă, deschisă la culoare, presărată cu frunze moi de baby spanac înăbușit și mărar, servită lângă 2 felii moi de pâine integrală cu maia și un fruct copt fără coajă.",
+      "condimente": [
+        "Turmeric (1 vârf)",
+        "Piper negru măcinat",
+        "Mărar proaspăt"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 490,
+        "proteina": 37,
+        "grasimiSaturate": 2.6
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Ouă proaspete",
+          "cantitate": 1,
+          "unitate": "buc",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Albuș lichid pasteurizat (sau 5 albușuri)",
+          "cantitate": 200,
+          "unitate": "ml",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Spanac baby proaspăt",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 5,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Pâine integrală / secară cu maia (moale)",
+          "cantitate": 70,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": false
+        },
+        {
+          "nume": "fruct_sezon (ex. măr/pară curățate de coajă sau kiwi)",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "MD3",
+      "categorie": "mic_dejun",
+      "titlu": "Overnight Oats cremos cu cacao și Skyr (pregătit de seara)",
+      "tipGatire": "Rapid",
+      "timpMinute": 5,
+      "continePudraProteica": false,
+      "descriereVizuala": "Arată ca o cremă rece, densă, de ciocolată la borcan, cu topping fin de unt cremos de arahide și banană pasată. Se amestecă în 3 minute seara și se mănâncă direct dimineața.",
+      "condimente": [
+        "Cacao pudră 100% degresată (10g)",
+        "Scorțișoară Ceylon (1/2 linguriță)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 515,
+        "proteina": 38,
+        "grasimiSaturate": 3
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Fulgi de ovăz fini",
+          "cantitate": 50,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Skyr 0% grăsime",
+          "cantitate": 220,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Lapte de soia neîndulcit",
+          "cantitate": 100,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Cacao pudră 100% fără zahăr",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Condimente & Ceai",
+          "esteCamara": true
+        },
+        {
+          "nume": "Semințe de in măcinate",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Unt de arahide 100% fin (cremos, fără bucăți/zahăr)",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Banană bine coaptă",
+          "cantitate": 60,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "MD4",
+      "categorie": "mic_dejun",
+      "titlu": "Clătite proteice digestive de weekend",
+      "tipGatire": "Rapid",
+      "timpMinute": 15,
+      "continePudraProteica": true,
+      "descriereVizuala": "3–4 clătite americane pufoase, coapte fără ulei pe tigaie antiaderentă, așezate în turn cu Skyr rece deasupra și sos cald natural din fructe de pădure zdrobite.",
+      "condimente": [
+        "Scorțișoară Ceylon (1/2 linguriță)",
+        "Extract de vanilie"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 530,
+        "proteina": 40,
+        "grasimiSaturate": 2.9
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Fulgi de ovăz fini (măcinați la blender)",
+          "cantitate": 40,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Banană bine coaptă",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ouă proaspete",
+          "cantitate": 1,
+          "unitate": "buc",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Pudră proteică (2 cupe = 22g proteină)",
+          "cantitate": 2,
+          "unitate": "cupe",
+          "raion": "Suplimente",
+          "esteCamara": true
+        },
+        {
+          "nume": "Semințe de in măcinate",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Skyr 0% grăsime",
+          "cantitate": 100,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Fructe de pădure (afine/zmeură congelate sau proaspete)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "MD5",
+      "categorie": "mic_dejun",
+      "titlu": "Omletă moale cu dovlecel ras și brânză cottage",
+      "tipGatire": "Rapid",
+      "timpMinute": 12,
+      "continePudraProteica": false,
+      "descriereVizuala": "Arată ca o frittata foarte suculentă și moale (dovlecelul ras și înăbușit 3 min o ține fragedă), servită lângă o cupă de brânză cottage cremoasă și pâine prăjită ușor.",
+      "condimente": [
+        "Mărar proaspăt",
+        "Piper negru măcinat",
+        "Pudră de usturoi"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 460,
+        "proteina": 44,
+        "grasimiSaturate": 3.7
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Ouă proaspete",
+          "cantitate": 1,
+          "unitate": "buc",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Albuș lichid pasteurizat (sau 4-5 albușuri)",
+          "cantitate": 180,
+          "unitate": "ml",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Dovlecel",
+          "cantitate": 100,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Brânză cottage degresată 2%",
+          "cantitate": 100,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Pâine integrală / secară cu maia (moale)",
+          "cantitate": 60,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 5,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "MD6",
+      "categorie": "mic_dejun",
+      "titlu": "Budincă proteică de Chia cu Skyr și fructe de sezon",
+      "tipGatire": "Rapid",
+      "timpMinute": 5,
+      "continePudraProteica": true,
+      "descriereVizuala": "O cremă albă gelatinoasă-catifelată (semințele de chia se hidratează complet peste noapte în lapte de soia pentru siguranță digestivă), în straturi cu cubulețe fine de fruct moale.",
+      "condimente": [
+        "Scorțișoară Ceylon (1/2 linguriță)",
+        "Extract de vanilie"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 445,
+        "proteina": 48,
+        "grasimiSaturate": 1.9
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Skyr 0% grăsime",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Pudră proteică (2 cupe = 22g proteină)",
+          "cantitate": 2,
+          "unitate": "cupe",
+          "raion": "Suplimente",
+          "esteCamara": true
+        },
+        {
+          "nume": "Semințe de chia (hidratate complet peste noapte)",
+          "cantitate": 15,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Semințe de in măcinate",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Lapte de soia neîndulcit",
+          "cantitate": 150,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "fruct_sezon (cubulețe moi, fără coajă tare)",
+          "cantitate": 100,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "categorie": "pranz",
+      "titlu": "Pui auriu la cuptor cu orez basmati și broccoli la abur",
+      "tipGatire": "Batch 3-4 zile",
+      "timpMinute": 35,
+      "continePudraProteica": false,
+      "descriereVizuala": "Farfurie curată și colorată viu: cuburi fragede de piept de pui auriu (coapte în hârtie de copt ca să rămână suculente), orez basmati pufos, buchețele moi de broccoli și morcov, stropite la final cu ulei de măsline.",
+      "condimente": [
+        "Turmeric (1/2 linguriță)",
+        "Piper negru măcinat",
+        "Boia dulce",
+        "Usturoi proaspăt (1 cățel zdrobit cu 10 min înainte)",
+        "Pătrunjel proaspăt"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 600,
+        "proteina": 48,
+        "grasimiSaturate": 2.6
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Piept de pui dezosat fără piele (crud)",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Orez basmati (crud)",
+          "cantitate": 70,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Broccoli (gătit moale la abur)",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Morcovi",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin (pus la final)",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "categorie": "pranz",
+      "titlu": "Curcan la tavă cu cartof dulce și dovlecei copți",
+      "tipGatire": "Batch 3-4 zile",
+      "timpMinute": 40,
+      "continePudraProteica": false,
+      "descriereVizuala": "O tavă mediteraneană rustică: fâșii fragede de piept de curcan, cuburi caramelizate ușor de cartof dulce și felii moi de dovlecel și ardei copt (fără coajă), aromate cu rozmarin și lămâie.",
+      "condimente": [
+        "Rozmarin",
+        "Cimbru",
+        "Boia afumată",
+        "Usturoi proaspăt (1 cățel zdrobit 10 min)",
+        "Suc de lămâie"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 585,
+        "proteina": 48,
+        "grasimiSaturate": 2.4
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Piept de curcan (crud)",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Cartof dulce",
+          "cantitate": 250,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Dovlecel",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "leguma_sezon (ex. ardei copt curățat de coajă sau morcov)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "categorie": "pranz",
+      "titlu": "Tocăniță slabă de pui în sos de roșii cu paste integrale",
+      "tipGatire": "Batch 3-4 zile",
+      "timpMinute": 30,
+      "continePudraProteica": false,
+      "descriereVizuala": "Arată ca niște paste bolognese lejere: paste integrale bine fierte acoperite cu un sos roșu bogat din pasată 100% roșii, cubulețe fragede de pui, dovlecel moale și fulgi de drojdie inactivă cu gust de parmezan.",
+      "condimente": [
+        "Oregano",
+        "Busuioc",
+        "Turmeric (1/2 linguriță)",
+        "Piper negru",
+        "Usturoi proaspăt"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 645,
+        "proteina": 54,
+        "grasimiSaturate": 2.7
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Piept de pui dezosat fără piele (crud)",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Paste integrale (crude)",
+          "cantitate": 75,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Pasată de roșii 100% fără zahăr",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Dovlecel",
+          "cantitate": 120,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Drojdie inactivă (fulgi)",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Condimente & Ceai",
+          "esteCamara": true
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "categorie": "pranz",
+      "titlu": "Supă cremă catifelată de linte roșie + Pui fraged la cuptor",
+      "tipGatire": "Batch 3-4 zile",
+      "timpMinute": 35,
+      "continePudraProteica": false,
+      "descriereVizuala": "Un bol cremos, portocaliu-auriu, blenduit perfect fin (lintea roșie decorticată este foarte ușor digerabilă și anti-LDL), alături de felii suculente de piept de pui presărate cu pătrunjel.",
+      "condimente": [
+        "Chimion măcinat (1/2 linguriță — anti-balonare)",
+        "Ghimbir ras/pudră",
+        "Turmeric + Piper negru",
+        "Suc de lămâie",
+        "Pătrunjel"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 585,
+        "proteina": 55,
+        "grasimiSaturate": 2.5
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Piept de pui dezosat fără piele (crud)",
+          "cantitate": 170,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Linte roșie decorticată (crudă)",
+          "cantitate": 60,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Morcovi",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ceapă galbenă",
+          "cantitate": 40,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "categorie": "pranz",
+      "titlu": "Chiftele fragede de curcan la cuptor cu piure mixt și fasole verde",
+      "tipGatire": "Batch 3-4 zile",
+      "timpMinute": 40,
+      "continePudraProteica": false,
+      "descriereVizuala": "5–6 chifteluțe rumenite ușor la cuptor (dovlecelul ras din compoziție le face incredibil de moi), așezate pe un pat cremos de piure din cartof și morcov, lângă fasole verde fideluță foarte bine fiartă.",
+      "condimente": [
+        "Mărar proaspăt",
+        "Usturoi proaspăt",
+        "Boia dulce",
+        "Cimbru",
+        "Piper negru"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 615,
+        "proteina": 47,
+        "grasimiSaturate": 3.5
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Carne tocată slabă de curcan (sub 5% grăsime)",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Dovlecel (ras în chiftele)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Fulgi de ovăz fini (liant)",
+          "cantitate": 15,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Cartofi albi",
+          "cantitate": 220,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Morcovi",
+          "cantitate": 60,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Fasole verde congelată (fideluță)",
+          "cantitate": 120,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": true
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "categorie": "pranz",
+      "titlu": "Pilaf cremos cu pui, ciuperci tocate fin și legume dulci",
+      "tipGatire": "Batch 3-4 zile",
+      "timpMinute": 35,
+      "continePudraProteica": false,
+      "descriereVizuala": "Arată ca un risotto/pilaf moale și legat, colorat auriu din turmeric și morcov ras, cu cubulețe de pui fraged, ciuperci tocate mărunt și bine gătite și mult pătrunjel proaspăt.",
+      "condimente": [
+        "Turmeric (1/2 linguriță)",
+        "Piper negru",
+        "Coriandru măcinat",
+        "Pătrunjel proaspăt"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 615,
+        "proteina": 50,
+        "grasimiSaturate": 2.6
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Piept de pui dezosat fără piele (crud)",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Orez basmati (crud)",
+          "cantitate": 70,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Ciuperci champignon (tocate mărunt, bine gătite)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Morcovi",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "leguma_sezon (ardei copt fără coajă sau dovleac)",
+          "cantitate": 50,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "categorie": "cina",
+      "titlu": "Pește alb la cuptor (en papillote) cu piure fin și dovlecel",
+      "tipGatire": "Rapid",
+      "timpMinute": 20,
+      "continePudraProteica": false,
+      "descriereVizuala": "Un file alb suculent (cod, șalău sau merluciu) copt 15 min în pachețel de hârtie de copt cu lămâie și mărar, servit lângă un piure moale de cartof și felii fragede de dovlecel.",
+      "condimente": [
+        "Mărar proaspăt",
+        "Usturoi proaspăt",
+        "Suc de lămâie",
+        "Piper negru"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 460,
+        "proteina": 38,
+        "grasimiSaturate": 1.8
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Pește alb file (cod / șalău / merluciu)",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Cartofi albi",
+          "cantitate": 240,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Dovlecel",
+          "cantitate": 120,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Lămâie",
+          "cantitate": 0.25,
+          "unitate": "buc",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "categorie": "cina",
+      "titlu": "Somon la cuptor cu quinoa și conopidă moale (Omega-3)",
+      "tipGatire": "Rapid",
+      "timpMinute": 20,
+      "continePudraProteica": false,
+      "descriereVizuala": "Porție curată de restaurant: file roz-fraged de somon copt fără ulei adăugat (are propriile grăsimi Omega-3), lângă quinoa bine fiartă și buchețele moi sau piure de conopidă.",
+      "condimente": [
+        "Usturoi proaspăt",
+        "Mărar sau Pătrunjel",
+        "Suc de lămâie",
+        "Piper negru"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 560,
+        "proteina": 41,
+        "grasimiSaturate": 4.9
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Somon file proaspăt",
+          "cantitate": 160,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Quinoa (sau orez basmati, crud)",
+          "cantitate": 60,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Conopidă (la abur sau piure)",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Lămâie",
+          "cantitate": 0.25,
+          "unitate": "buc",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "categorie": "cina",
+      "titlu": "Macrou sau Păstrăv la cuptor cu piure de cartof dulce și broccoli",
+      "tipGatire": "Rapid",
+      "timpMinute": 22,
+      "continePudraProteica": false,
+      "descriereVizuala": "Farfurie contrastantă: file de pește bogat în Omega-3 rumenit ușor în hârtie de copt, lângă un piure portocaliu-intens de cartof dulce cu o notă de ghimbir și broccoli foarte moale.",
+      "condimente": [
+        "Ghimbir pudră/ras",
+        "Cimbru",
+        "Suc de lămâie",
+        "Piper negru"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 520,
+        "proteina": 36,
+        "grasimiSaturate": 4.5
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "File macrou sau păstrăv",
+          "cantitate": 160,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Cartof dulce",
+          "cantitate": 220,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Broccoli (gătit moale la abur)",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Lămâie",
+          "cantitate": 0.25,
+          "unitate": "buc",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "categorie": "cina",
+      "titlu": "Supă cremă de legume coapte cu pește alb",
+      "tipGatire": "Rapid",
+      "timpMinute": 20,
+      "continePudraProteica": false,
+      "descriereVizuala": "Cină caldă și extrem de blândă cu stomacul înainte de somn: un bol catifelat de supă cremă din dovlecel, morcov și cartof, cu drojdie inactivă, alături de un file fraged de pește alb.",
+      "condimente": [
+        "Turmeric (1/2 linguriță)",
+        "Piper negru",
+        "Usturoi copt",
+        "Pătrunjel proaspăt"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 470,
+        "proteina": 40,
+        "grasimiSaturate": 1.9
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Pește alb file (cod / șalău / merluciu)",
+          "cantitate": 170,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Dovlecel",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Morcovi",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Cartofi albi",
+          "cantitate": 120,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Drojdie inactivă (fulgi)",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Condimente & Ceai",
+          "esteCamara": true
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 10,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "C5",
+      "categorie": "cina",
+      "titlu": "Spanac cremos cu pui fraged și cartofi natur",
+      "tipGatire": "Rapid",
+      "timpMinute": 15,
+      "continePudraProteica": false,
+      "descriereVizuala": "Un sos verde-intens, catifelat, din baby spanac înăbușit cu usturoi și puțin iaurt grecesc 2%, cu bucăți fragede de piept de pui și cartofi natur presărați cu mărar.",
+      "condimente": [
+        "Usturoi proaspăt",
+        "Mărar proaspăt",
+        "Nucșoară (1 vârf)",
+        "Piper negru"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 475,
+        "proteina": 45,
+        "grasimiSaturate": 2.4
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Piept de pui dezosat fără piele (crud)",
+          "cantitate": 170,
+          "unitate": "g",
+          "raion": "Carne & Pește",
+          "esteCamara": false
+        },
+        {
+          "nume": "Spanac baby proaspăt",
+          "cantitate": 180,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Iaurt grecesc 2%",
+          "cantitate": 50,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Cartofi albi",
+          "cantitate": 200,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Ulei de măsline extravirgin",
+          "cantitate": 5,
+          "unitate": "ml",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "C6",
+      "categorie": "cina",
+      "titlu": "Sardine (sau Ton) pe salată caldă de cartof cu avocado pasat",
+      "tipGatire": "Rapid",
+      "timpMinute": 12,
+      "continePudraProteica": false,
+      "descriereVizuala": "Cină gata în 10 minute: cartofi fierți zdrobiți ușor cu avocado pasat, lămâie și pătrunjel, alături de sardine scurse (top sursă de Omega-3 și calciu) și felii moi de dovlecel la grill.",
+      "condimente": [
+        "Pătrunjel proaspăt",
+        "Suc de lămâie",
+        "Oregano",
+        "Piper negru"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 510,
+        "proteina": 38,
+        "grasimiSaturate": 4.2
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Sardine în suc propriu / ulei măsline scurs (sau ton)",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Cartofi albi",
+          "cantitate": 200,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Avocado bine copt",
+          "cantitate": 40,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Dovlecel",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "G1",
+      "categorie": "gustare",
+      "titlu": "Shake Proteic (2 cupe) + Banană coaptă",
+      "tipGatire": "Rapid",
+      "timpMinute": 2,
+      "continePudraProteica": true,
+      "descriereVizuala": "Gustarea ideală pentru zilele de forță (pre sau post-antrenament): shake curat cu 300 ml apă + 1 banană coaptă. În zilele de sală adaugi direct cupa de creatină aici după antrenament.",
+      "condimente": [
+        "Scorțișoară Ceylon (opțional)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 225,
+        "proteina": 23,
+        "grasimiSaturate": 0.6
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Pudră proteică (2 cupe = 22g proteină)",
+          "cantitate": 2,
+          "unitate": "cupe",
+          "raion": "Suplimente",
+          "esteCamara": true
+        },
+        {
+          "nume": "Banană bine coaptă",
+          "cantitate": 120,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "categorie": "gustare",
+      "titlu": "Mousse proteic de ciocolată (anti-poftă de dulce)",
+      "tipGatire": "Rapid",
+      "timpMinute": 3,
+      "continePudraProteica": false,
+      "descriereVizuala": "Textură exactă de budincă de ciocolată fără strop de zahăr adăugat: Skyr bătut cu cacao crudă 100%, jumătate de banană pasată și o linguriță de unt fin de arahide deasupra.",
+      "condimente": [
+        "Cacao pudră 100% (10g)",
+        "Scorțișoară Ceylon (1/2 linguriță)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 295,
+        "proteina": 30,
+        "grasimiSaturate": 2
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Skyr 0% grăsime",
+          "cantitate": 250,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Cacao pudră 100% fără zahăr",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Condimente & Ceai",
+          "esteCamara": true
+        },
+        {
+          "nume": "Banană bine coaptă",
+          "cantitate": 60,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Unt de arahide 100% fin (cremos, fără bucăți/zahăr)",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "categorie": "gustare",
+      "titlu": "Cottage cremos cu măr/pară coaptă și scorțișoară",
+      "tipGatire": "Rapid",
+      "timpMinute": 5,
+      "continePudraProteica": false,
+      "descriereVizuala": "Brânză cottage 2% (poate fi blenduită 10 secunde ca să devină cremă fină) servită cu cubulețe calde de măr sau pară coaptă la microunde/cuptor cu multă scorțișoară Ceylon.",
+      "condimente": [
+        "Scorțișoară Ceylon (1/2 linguriță)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 245,
+        "proteina": 25,
+        "grasimiSaturate": 2.4
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Brânză cottage degresată 2%",
+          "cantitate": 200,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "fruct_sezon (măr sau pară coaptă fără coajă)",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        }
+      ]
+    },
+    {
+      "id": "G4",
+      "categorie": "gustare",
+      "titlu": "Iaurt grecesc 2% cu fructe de pădure, in și nuci măcinate",
+      "tipGatire": "Rapid",
+      "timpMinute": 3,
+      "continePudraProteica": false,
+      "descriereVizuala": "Bol cremos și colorat: iaurt grecesc 2% acoperit cu fructe de pădure decongelate (cu sucul lor mov natural), semințe de in măcinate și pudră fină de nuci/unt de caju (fără bucăți tari).",
+      "condimente": [
+        "Scorțișoară Ceylon (1/4 linguriță)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 305,
+        "proteina": 22,
+        "grasimiSaturate": 3.2
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Iaurt grecesc 2%",
+          "cantitate": 200,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Fructe de pădure (afine/zmeură congelate sau proaspete)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": true
+        },
+        {
+          "nume": "Semințe de in măcinate",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        },
+        {
+          "nume": "Nuci măcinate fin (sau unt fin de caju/migdale 100%)",
+          "cantitate": 10,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "G5",
+      "categorie": "gustare",
+      "titlu": "Caserolă rapidă Skyr + Banană + Unt fin de arahide",
+      "tipGatire": "Rapid",
+      "timpMinute": 3,
+      "continePudraProteica": false,
+      "descriereVizuala": "Gustare densă și ușor de luat la pachet (facultate/teren): Skyr amestecat cu banană rondele moi, unt fin de arahide 100% și scorțișoară.",
+      "condimente": [
+        "Scorțișoară Ceylon (1/2 linguriță)"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 290,
+        "proteina": 26,
+        "grasimiSaturate": 1.4
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Skyr 0% grăsime",
+          "cantitate": 200,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Banană bine coaptă",
+          "cantitate": 100,
+          "unitate": "g",
+          "raion": "Legume & Fructe",
+          "esteCamara": false
+        },
+        {
+          "nume": "Unt de arahide 100% fin (cremos, fără bucăți/zahăr)",
+          "cantitate": 12,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": true
+        }
+      ]
+    },
+    {
+      "id": "G6",
+      "categorie": "gustare",
+      "titlu": "Gustare sărată: Hummus fin + Brânză cottage + Lipie moale",
+      "tipGatire": "Rapid",
+      "timpMinute": 3,
+      "continePudraProteica": false,
+      "descriereVizuala": "Alternativa sărată pentru zilele când nu ai chef de dulce: hummus cremos (fără boabe întregi), brânză cottage 2% și o lipie moale sau morcov fiert.",
+      "condimente": [
+        "Boia dulce",
+        "Chimion (1 vârf)",
+        "Pătrunjel"
+      ],
+      "macroPer1Persoana": {
+        "kcal": 310,
+        "proteina": 25,
+        "grasimiSaturate": 3
+      },
+      "ingredientePer1Persoana": [
+        {
+          "nume": "Hummus fin simplu (Lidl/Carrefour)",
+          "cantitate": 80,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Brânză cottage degresată 2%",
+          "cantitate": 150,
+          "unitate": "g",
+          "raion": "Lactate & Ouă",
+          "esteCamara": false
+        },
+        {
+          "nume": "Lipie moale integrală (sau 1 felie pâine maia)",
+          "cantitate": 40,
+          "unitate": "g",
+          "raion": "Cămară & Cereale",
+          "esteCamara": false
+        }
+      ]
+    }
+  ]
+}
