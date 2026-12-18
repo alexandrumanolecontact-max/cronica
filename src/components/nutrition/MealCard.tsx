@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeftRight,
   Check,
   ChevronDown,
   ChevronUp,
   Clock,
   Copy,
   Flame,
-  RotateCcw,
+  Refrigerator,
   Sparkles,
   Utensils,
 } from 'lucide-react';
@@ -15,7 +14,6 @@ import {
   SLOT_TIMES,
   buildGeminiRecipePrompt,
   formatShortQuantity,
-  getSwapCandidates,
 } from '../../engine/nutritionEngine';
 import { copyTextToClipboard } from '../../lib/nutritionStorage';
 import type { ResolvedMealSlot, SeasonRecord } from '../../types/nutrition';
@@ -27,8 +25,6 @@ interface MealCardProps {
   isNextNow?: boolean;
   onToggleEaten: () => void;
   onChangeServings: (servings: 1 | 2) => void;
-  onSwapMeal: (newMealId: string) => void;
-  onResetSwap: () => void;
 }
 
 export const MealCard: React.FC<MealCardProps> = ({
@@ -38,16 +34,11 @@ export const MealCard: React.FC<MealCardProps> = ({
   isNextNow = false,
   onToggleEaten,
   onChangeServings,
-  onSwapMeal,
-  onResetSwap,
 }) => {
-  const [showSwapPicker, setShowSwapPicker] = useState(false);
   const [ingredientsOpen, setIngredientsOpen] = useState(true);
   const [copiedGemini, setCopiedGemini] = useState(false);
 
-  const { meal, servings, batchLot, ingredients } = slot;
-  const isBatch = meal.tipGatire === 'Batch 3-4 zile';
-  const swapCandidates = getSwapCandidates(slot.slot, meal);
+  const { meal, servings, lotCycle, lotPortionLabel, isLotCooked, ingredients } = slot;
 
   const handleCopyGemini = async () => {
     const prompt = buildGeminiRecipePrompt(slot, season);
@@ -68,7 +59,7 @@ export const MealCard: React.FC<MealCardProps> = ({
             : 'border-[#D8CAB0] bg-[#FAF6EC]'
       }`}
     >
-      {/* Top Row: Eaten checkbox + Slot label + [1× | 2×] toggle */}
+      {/* Top Row: Eaten checkbox + Slot label + Discreet [1× | 2×] toggle */}
       <div className="flex items-start justify-between gap-2">
         <button
           type="button"
@@ -117,10 +108,14 @@ export const MealCard: React.FC<MealCardProps> = ({
           </div>
         </button>
 
-        {/* Per-Meal [1× / 2×] Quick Multiplier */}
+        {/* Discreet [1× / 2×] Quick Multiplier (updates Lot A/B on Lunch, or just this meal on Fast Meals) */}
         <div
           className="flex shrink-0 items-center rounded-xl border border-[#CFC0A5] bg-[#EFE7D6] p-0.5"
-          title="Porții de gătit (macro-urile rămân strict pentru 1 persoană)"
+          title={
+            lotCycle
+              ? `Porții pentru întreg Lot ${lotCycle} (macro-urile rămân strict pt. 1 pers.)`
+              : 'Porții de gătit pentru această masă (macro-urile rămân strict pt. 1 pers.)'
+          }
         >
           {([1, 2] as const).map((n) => (
             <button
@@ -141,12 +136,12 @@ export const MealCard: React.FC<MealCardProps> = ({
         </div>
       </div>
 
-      {/* Badges row: Cooking type + Batch Lot + Protein Powder + Swapped */}
+      {/* Badges row: Batch Lot Portion + Ready-in-Fridge badge + Protein Powder */}
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {isBatch ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#C69A52]/60 bg-[#F7E8C9] px-2 py-0.5 text-[10px] font-bold text-[#6E4D1B]">
-            <Flame className="h-3 w-3" />
-            Batch 3–4 zile{batchLot ? ` · din ${batchLot}` : ''}
+        {lotPortionLabel ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#C69A52]/65 bg-[#F7E8C9] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#6E4D1B]">
+            <Flame className="h-3 w-3 shrink-0" />
+            {lotPortionLabel}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 rounded-full border border-[#C8D6C6] bg-[#EDF4EB] px-2 py-0.5 text-[10px] font-bold text-[#2E543B]">
@@ -155,15 +150,16 @@ export const MealCard: React.FC<MealCardProps> = ({
           </span>
         )}
 
-        {meal.continePudraProteica && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#2E627C]/15 px-2 py-0.5 text-[10px] font-bold text-[#1F4B61]">
-            ⚡ Include Proteina (2 cupe)
+        {isLotCooked && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#355E43] px-2 py-0.5 text-[10px] font-bold text-white">
+            <Refrigerator className="h-3 w-3" />
+            Gătit & gata în frigider ✓
           </span>
         )}
 
-        {slot.isSwapped && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#E6DAC4] px-2 py-0.5 text-[10px] font-bold text-[#6E4D1B]">
-            Variantă schimbată
+        {meal.continePudraProteica && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#2E627C]/15 px-2 py-0.5 text-[10px] font-bold text-[#1F4B61]">
+            ⚡ Include Proteina (2 cupe)
           </span>
         )}
       </div>
@@ -181,7 +177,7 @@ export const MealCard: React.FC<MealCardProps> = ({
           className="flex w-full items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-[#5C4E42]"
         >
           <span>
-            Ingrediente ({servings === 2 ? '2 persoane — dublat pt. gătit' : '1 persoană'})
+            Ingrediente / zi ({servings === 2 ? '2 persoane — dublat pt. gătit' : '1 persoană'})
           </span>
           {ingredientsOpen ? (
             <ChevronUp className="h-3.5 w-3.5" />
@@ -201,7 +197,7 @@ export const MealCard: React.FC<MealCardProps> = ({
                   <span className="min-w-0 text-[#3B3128]">
                     {ing.displayName}
                     {ing.lockedToSinglePerson && servings === 2 && (
-                      <span className="ml-1.5 rounded bg-[#E0EEF4] px-1.5 py-0.5 text-[9.5px] font-bold text-[#25526B]">
+                      <span className="ml-1.5 inline-block whitespace-nowrap rounded bg-[#E0EEF4] px-1.5 py-0.5 text-[9.5px] font-bold text-[#25526B]">
                         strict 1 pers.
                       </span>
                     )}
@@ -236,7 +232,7 @@ export const MealCard: React.FC<MealCardProps> = ({
         )}
       </div>
 
-      {/* Footer: Strictly 1-person macros + Action buttons */}
+      {/* Footer: Strictly 1-person macros + 1-tap Copy for Gemini (ZERO Swap button) */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4D7C0] pt-2.5">
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums">
           <span className="rounded-lg bg-[#EFE7D6] px-2 py-0.5 text-[#2C241E]">
@@ -253,107 +249,27 @@ export const MealCard: React.FC<MealCardProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopyGemini}
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95 ${
-              copiedGemini
-                ? 'border-[#355E43] bg-[#355E43] text-white'
-                : 'border-[#C6B698] bg-white text-[#2C241E] hover:bg-[#EFE7D6]'
-            }`}
-            title="Copiază ingredientele, descrierea și condimentele ca să ceri rețeta pas cu pas în Gemini"
-          >
-            {copiedGemini ? (
-              <>
-                <Check className="h-3.5 w-3.5 stroke-[2.5]" /> Copiat ✓
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5 text-[#A97A38]" /> Copiază pt. Gemini
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowSwapPicker((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
-              showSwapPicker
-                ? 'border-[#2C241E] bg-[#2C241E] text-[#F6ECE0]'
-                : 'border-[#D4C4A6] bg-[#EFE7D6] text-[#4E4136] hover:bg-[#E4D6BC]'
-            }`}
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" /> Schimbă
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleCopyGemini}
+          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+            copiedGemini
+              ? 'border-[#355E43] bg-[#355E43] text-white'
+              : 'border-[#C6B698] bg-white text-[#2C241E] hover:bg-[#EFE7D6]'
+          }`}
+          title="Copiază ingredientele, descrierea și condimentele ca să ceri rețeta pas cu pas în Gemini"
+        >
+          {copiedGemini ? (
+            <>
+              <Check className="h-3.5 w-3.5 stroke-[2.5]" /> Copiat ✓
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5 text-[#A97A38]" /> Copiază pt. Gemini
+            </>
+          )}
+        </button>
       </div>
-
-      {/* Inline Swap Picker (same category) */}
-      {showSwapPicker && (
-        <div className="mt-2.5 space-y-2 rounded-xl border border-[#C8AE82] bg-white p-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#5C4E42]">
-              Alege o altă variantă ({slot.slotLabel})
-            </span>
-            {slot.isSwapped && (
-              <button
-                type="button"
-                onClick={() => {
-                  onResetSwap();
-                  setShowSwapPicker(false);
-                }}
-                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#8E3F1C] hover:underline"
-              >
-                <RotateCcw className="h-3 w-3" /> Revino la plan
-              </button>
-            )}
-          </div>
-          <div className="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
-            {swapCandidates.map((cand) => {
-              const isCurrent = cand.id === meal.id;
-              return (
-                <button
-                  key={cand.id}
-                  type="button"
-                  onClick={() => {
-                    onSwapMeal(cand.id);
-                    setShowSwapPicker(false);
-                  }}
-                  className={`flex w-full items-start justify-between gap-2 rounded-xl border p-2 text-left transition ${
-                    isCurrent
-                      ? 'border-[#355E43] bg-[#E5EFE2]'
-                      : 'border-[#E6DAC4] bg-[#FAF6EC] hover:border-[#C69A52] hover:bg-[#FCF6E8]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-[11.5px] font-bold text-[#2C241E]">
-                      {cand.titlu}
-                      {cand.continePudraProteica && (
-                        <span className="ml-1.5 rounded bg-[#E0EEF4] px-1.5 py-0.5 text-[9px] font-bold text-[#1F4B61]">
-                          ⚡ Proteina
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-[#6B5B4D] tabular-nums">
-                      {cand.tipGatire === 'Batch 3-4 zile'
-                        ? 'Batch 3–4 zile'
-                        : `Rapid ${cand.timpMinute}m`}{' '}
-                      · {cand.macroPer1Persoana.kcal} kcal · {cand.macroPer1Persoana.proteina}g P ·{' '}
-                      {cand.macroPer1Persoana.grasimiSaturate}g sat
-                    </div>
-                  </div>
-                  {isCurrent && (
-                    <span className="shrink-0 rounded-full bg-[#355E43] px-2 py-0.5 text-[9.5px] font-bold text-white">
-                      Activ
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

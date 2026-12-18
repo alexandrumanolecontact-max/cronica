@@ -1,26 +1,29 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowLeftRight,
   CalendarDays,
   Check,
+  ChefHat,
   ChevronLeft,
   ChevronRight,
   Copy,
-  RotateCcw,
+  Flame,
+  Refrigerator,
+  ShoppingBasket,
   Sparkles,
 } from 'lucide-react';
 import {
   DAY_ORDER,
   buildGeminiRecipePrompt,
+  computeCycleBatchPlans,
   getResolvedDayPlan,
   getRotationWeekId,
   getRotationWeekPlan,
   getSeasonForWeek,
-  getSwapCandidates,
   getWeekDateRangeLabel,
 } from '../../engine/nutritionEngine';
 import { copyTextToClipboard } from '../../lib/nutritionStorage';
 import type {
+  CycleId,
   DayKey,
   MealCategory,
   NutritionPreferencesState,
@@ -33,14 +36,15 @@ interface NutritionAnnualPlanTabProps {
   year: number;
   prefs: NutritionPreferencesState;
   onSelectWeek: (weekNum: number) => void;
-  onChangeMealServings: (
+  onChangeLotServings: (weekNum: number, cycle: CycleId, servings: 1 | 2) => void;
+  onChangeFastMealServings: (
     weekNum: number,
     dayKey: DayKey,
     slot: MealCategory,
     servings: 1 | 2
   ) => void;
-  onSwapMeal: (weekNum: number, dayKey: DayKey, slot: MealCategory, newMealId: string) => void;
-  onResetSwap: (weekNum: number, dayKey: DayKey, slot: MealCategory) => void;
+  onOpenBatchCycle: (weekNum: number, cycle: CycleId) => void;
+  onOpenShoppingCycle: (weekNum: number, cycle: CycleId) => void;
 }
 
 export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
@@ -50,16 +54,20 @@ export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
   year,
   prefs,
   onSelectWeek,
-  onChangeMealServings,
-  onSwapMeal,
-  onResetSwap,
+  onChangeLotServings,
+  onChangeFastMealServings,
+  onOpenBatchCycle,
+  onOpenShoppingCycle,
 }) => {
-  const [swappingKey, setSwappingKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const season = useMemo(() => getSeasonForWeek(selectedWeek, year), [selectedWeek, year]);
   const rotationPlan = useMemo(() => getRotationWeekPlan(selectedWeek), [selectedWeek]);
   const dateRange = useMemo(() => getWeekDateRangeLabel(selectedWeek, year), [selectedWeek, year]);
+  const [lotA, lotB] = useMemo(
+    () => computeCycleBatchPlans(selectedWeek, prefs, season),
+    [selectedWeek, prefs, season]
+  );
 
   const weekDayPlans = useMemo(
     () => DAY_ORDER.map((dk) => getResolvedDayPlan(selectedWeek, dk, prefs, season)),
@@ -98,8 +106,8 @@ export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
               </select>
             </div>
             <div className="mt-1 text-[11px] font-semibold text-[#5C4E42]">
-              {rotationPlan.nume} · Sezon: <strong className="text-[#355E43]">{season.nume}</strong>{' '}
-              ({dateRange})
+              {rotationPlan.nume} · Sezon:{' '}
+              <strong className="text-[#355E43]">{season.nume}</strong> ({dateRange})
             </div>
           </div>
 
@@ -131,13 +139,67 @@ export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
         </div>
       </div>
 
-      {/* Note about automatic Batch & Shopping updates */}
-      <div className="rounded-xl border border-[#D8CAB0] bg-[#FAF6EC] px-3 py-2 text-[11px] text-[#5C4E42]">
-        Orice <strong>Swap</strong> sau schimbare <strong>1× / 2×</strong> făcută aici se salvează
-        automat și recalculează instant tab-urile <strong>Batch</strong> și <strong>Listă</strong>.
+      {/* Week's Exact 2 Batch Lots Overview (Lot A & Lot B) */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {[lotA, lotB].map((lot) => (
+          <div
+            key={lot.cycle}
+            className={`rounded-2xl border p-3 ${
+              lot.isCooked
+                ? 'border-[#355E43]/55 bg-[#E5EFE2]'
+                : 'border-[#C69A52]/60 bg-[#FBF6EA]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#A97A38] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                <Flame className="h-3 w-3" /> {lot.lotLabel} · {lot.daysCount} zile
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeLotServings(selectedWeek, lot.cycle, lot.servings === 1 ? 2 : 1)
+                }
+                className={`rounded-lg px-2 py-0.5 text-[10.5px] font-extrabold ${
+                  lot.servings === 2
+                    ? 'bg-[#A97A38] text-white'
+                    : 'bg-[#EFE7D6] text-[#4E4136]'
+                }`}
+              >
+                {lot.servings} pers ({lot.totalPortions} porții)
+              </button>
+            </div>
+            <div className="mt-1.5 text-xs font-extrabold leading-snug text-[#2C241E]">
+              {lot.meal.titlu}
+            </div>
+            <div className="mt-0.5 text-[10.5px] text-[#5C4E42]">
+              Gătit {lot.cookDayLabel} · Prânz {lot.daysLabel}
+            </div>
+            {lot.isCooked && (
+              <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#254A31]">
+                <Refrigerator className="h-3 w-3" /> Gătit & gata în frigider ✓
+              </div>
+            )}
+            <div className="mt-2 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenShoppingCycle(selectedWeek, lot.cycle)}
+                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-[#355E43]/40 bg-white px-2 py-1 text-[10.5px] font-bold text-[#264E34]"
+              >
+                <ShoppingBasket className="h-3 w-3" /> Listă
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenBatchCycle(selectedWeek, lot.cycle)}
+                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-[#C69A52]/60 bg-white px-2 py-1 text-[10.5px] font-bold text-[#6E4D1B]"
+              >
+                <ChefHat className="h-3 w-3" /> Gătit
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* 7 Days Luni -> Duminică */}
+      {/* 7 Fixed Days (Luni -> Duminică, Zero Swap) */}
       <div className="space-y-2.5">
         {weekDayPlans.map((dp) => {
           const isTodayRow = selectedWeek === currentWeekNum && dp.dayKey === currentDayKey;
@@ -153,7 +215,7 @@ export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-display text-sm font-extrabold text-[#2C241E]">
                     {dp.dayLabel}
                   </span>
@@ -171,6 +233,9 @@ export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
                   >
                     {dp.sport.tip}
                   </span>
+                  <span className="rounded-full bg-[#EFE7D6] px-2 py-0.5 text-[9.5px] font-bold text-[#6E4D1B]">
+                    Ciclul {dp.sport.ciclu} · {dp.sport.portieLot}
+                  </span>
                 </div>
                 <span className="text-[10.5px] font-bold text-[#5C4E42] tabular-nums">
                   {dp.totalMacros1Pers.kcal} kcal · {dp.totalMacros1Pers.proteina}g P ·{' '}
@@ -181,145 +246,88 @@ export const NutritionAnnualPlanTab: React.FC<NutritionAnnualPlanTabProps> = ({
               <div className="space-y-1.5">
                 {dp.slots.map((slot) => {
                   const rowKey = `${selectedWeek}:${dp.dayKey}:${slot.slot}`;
-                  const isSwapping = swappingKey === rowKey;
                   const isCopied = copiedKey === rowKey;
-                  const candidates = getSwapCandidates(slot.slot, slot.meal);
 
                   return (
                     <div
                       key={slot.slot}
-                      className="rounded-xl border border-[#E6DAC4] bg-white/85 p-2"
+                      className="flex items-start justify-between gap-2 rounded-xl border border-[#E6DAC4] bg-white/85 p-2"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold text-[#355E43]">
-                            <span className="uppercase">{slot.slotLabel}</span>
-                            {slot.batchLot && (
-                              <span className="rounded bg-[#F7E8C9] px-1.5 py-0.2 text-[#6E4D1B]">
-                                {slot.batchLot}
-                              </span>
-                            )}
-                            {slot.meal.continePudraProteica && (
-                              <span className="rounded bg-[#E0EEF4] px-1.5 py-0.2 text-[#1F4B61]">
-                                ⚡ Prot.
-                              </span>
-                            )}
-                            {slot.isSwapped && (
-                              <span className="rounded bg-[#EFE7D6] px-1.5 py-0.2 text-[#6E4D1B]">
-                                swap
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-0.5 text-xs font-bold leading-snug text-[#2C241E]">
-                            {slot.meal.titlu}
-                          </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold text-[#355E43]">
+                          <span className="uppercase">{slot.slotLabel}</span>
+                          {slot.lotPortionLabel && (
+                            <span className="rounded bg-[#F7E8C9] px-1.5 py-0.2 text-[#6E4D1B]">
+                              {slot.lotPortionLabel}
+                            </span>
+                          )}
+                          {slot.isLotCooked && (
+                            <span className="rounded bg-[#355E43] px-1.5 py-0.2 text-white">
+                              În frigider ✓
+                            </span>
+                          )}
+                          {slot.meal.continePudraProteica && (
+                            <span className="rounded bg-[#E0EEF4] px-1.5 py-0.2 text-[#1F4B61]">
+                              ⚡ Prot.
+                            </span>
+                          )}
                         </div>
-
-                        <div className="flex shrink-0 items-center gap-1">
-                          {/* [1×/2×] quick toggle */}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onChangeMealServings(
-                                selectedWeek,
-                                dp.dayKey,
-                                slot.slot,
-                                slot.servings === 1 ? 2 : 1
-                              )
-                            }
-                            className={`rounded-lg px-2 py-1 text-[10.5px] font-extrabold tabular-nums transition ${
-                              slot.servings === 2
-                                ? 'bg-[#A97A38] text-white'
-                                : 'bg-[#EFE7D6] text-[#4E4136]'
-                            }`}
-                            title="Comută 1× / 2× porții de gătit"
-                          >
-                            {slot.servings}×
-                          </button>
-
-                          {/* Copy for Gemini */}
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const ok = await copyTextToClipboard(
-                                buildGeminiRecipePrompt(slot, season)
-                              );
-                              if (ok) {
-                                setCopiedKey(rowKey);
-                                window.setTimeout(() => setCopiedKey(null), 1800);
-                              }
-                            }}
-                            className={`rounded-lg border p-1.5 transition ${
-                              isCopied
-                                ? 'border-[#355E43] bg-[#355E43] text-white'
-                                : 'border-[#DECFA8] bg-[#FAF6EC] text-[#5C4E42] hover:bg-[#EFE7D6]'
-                            }`}
-                            title="Copiază pt. Gemini"
-                            aria-label="Copiază pt. Gemini"
-                          >
-                            {isCopied ? (
-                              <Check className="h-3.5 w-3.5" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-
-                          {/* Swap */}
-                          <button
-                            type="button"
-                            onClick={() => setSwappingKey(isSwapping ? null : rowKey)}
-                            className={`rounded-lg border p-1.5 transition ${
-                              isSwapping
-                                ? 'border-[#2C241E] bg-[#2C241E] text-white'
-                                : 'border-[#DECFA8] bg-[#FAF6EC] text-[#5C4E42] hover:bg-[#EFE7D6]'
-                            }`}
-                            title="Schimbă preparatul"
-                            aria-label="Schimbă preparatul"
-                          >
-                            <ArrowLeftRight className="h-3.5 w-3.5" />
-                          </button>
+                        <div className="mt-0.5 text-xs font-bold leading-snug text-[#2C241E]">
+                          {slot.meal.titlu}
                         </div>
                       </div>
 
-                      {isSwapping && (
-                        <div className="mt-2 space-y-1 border-t border-[#EBE0CB] pt-2">
-                          <div className="flex items-center justify-between text-[10px] font-bold uppercase text-[#6B5B4D]">
-                            <span>Înlocuiește {slot.slotLabel}</span>
-                            {slot.isSwapped && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onResetSwap(selectedWeek, dp.dayKey, slot.slot);
-                                  setSwappingKey(null);
-                                }}
-                                className="inline-flex items-center gap-0.5 text-[#8E3F1C] underline"
-                              >
-                                <RotateCcw className="h-2.5 w-2.5" /> Reset
-                              </button>
-                            )}
-                          </div>
-                          {candidates.map((cand) => (
-                            <button
-                              key={cand.id}
-                              type="button"
-                              onClick={() => {
-                                onSwapMeal(selectedWeek, dp.dayKey, slot.slot, cand.id);
-                                setSwappingKey(null);
-                              }}
-                              className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[11px] transition ${
-                                cand.id === slot.meal.id
-                                  ? 'bg-[#E5EFE2] font-bold text-[#254A31]'
-                                  : 'bg-[#FAF6EC] text-[#3B3128] hover:bg-[#F4E9D2]'
-                              }`}
-                            >
-                              <span className="truncate pr-2">{cand.titlu}</span>
-                              <span className="shrink-0 text-[10px] text-[#6B5B4D] tabular-nums">
-                                {cand.macroPer1Persoana.kcal} kcal
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = slot.servings === 1 ? 2 : 1;
+                            if (slot.lotCycle) {
+                              onChangeLotServings(selectedWeek, slot.lotCycle, next);
+                            } else {
+                              onChangeFastMealServings(selectedWeek, dp.dayKey, slot.slot, next);
+                            }
+                          }}
+                          className={`rounded-lg px-2 py-1 text-[10.5px] font-extrabold tabular-nums transition ${
+                            slot.servings === 2
+                              ? 'bg-[#A97A38] text-white'
+                              : 'bg-[#EFE7D6] text-[#4E4136]'
+                          }`}
+                          title={
+                            slot.lotCycle
+                              ? `Comută 1× / 2× pe întreg Lot ${slot.lotCycle}`
+                              : 'Comută 1× / 2× porții de gătit'
+                          }
+                        >
+                          {slot.servings}×
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await copyTextToClipboard(
+                              buildGeminiRecipePrompt(slot, season)
+                            );
+                            if (ok) {
+                              setCopiedKey(rowKey);
+                              window.setTimeout(() => setCopiedKey(null), 1800);
+                            }
+                          }}
+                          className={`rounded-lg border p-1.5 transition ${
+                            isCopied
+                              ? 'border-[#355E43] bg-[#355E43] text-white'
+                              : 'border-[#DECFA8] bg-[#FAF6EC] text-[#5C4E42] hover:bg-[#EFE7D6]'
+                          }`}
+                          title="Copiază pt. Gemini"
+                          aria-label="Copiază pt. Gemini"
+                        >
+                          {isCopied ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}

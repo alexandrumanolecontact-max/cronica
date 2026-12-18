@@ -1,18 +1,18 @@
 import type {
-  AisleName,
+  CycleId,
   DayKey,
+  FreshAisleName,
   ManualShoppingItem,
   MealCategory,
   NutritionPreferencesState,
-  ShoppingTripKey,
 } from '../types/nutrition';
 
-const STORAGE_KEY = 'cronica_nutrition_52w_v1';
+const STORAGE_KEY = 'cronica_nutrition_52w_v2';
 
 export const DEFAULT_NUTRITION_PREFS: NutritionPreferencesState = {
   globalServings: 1,
+  lotServingsOverrides: {},
   mealServingsOverrides: {},
-  mealSwaps: {},
   supplementsCheckedByDate: {},
   strengthBoostCheckedByDate: {},
   shoppingChecked: {},
@@ -20,12 +20,21 @@ export const DEFAULT_NUTRITION_PREFS: NutritionPreferencesState = {
   manualShoppingItems: [],
 };
 
+export function makeLotPrefKey(weekNum: number, cycle: CycleId): string {
+  return `${weekNum}:${cycle}`;
+}
+
 export function makeSlotPrefKey(weekNum: number, dayKey: DayKey, slot: MealCategory): string {
   return `${weekNum}:${dayKey}:${slot}`;
 }
 
-export function makeShoppingCheckKey(weekNum: number, trip: ShoppingTripKey, itemKey: string): string {
-  return `${weekNum}:${trip}:${itemKey}`;
+export function makeShoppingCheckKey(
+  weekNum: number,
+  cycle: CycleId,
+  section: 'fresh' | 'pantry',
+  itemKey: string
+): string {
+  return `${weekNum}:${cycle}:${section}:${itemKey}`;
 }
 
 export function loadNutritionPrefs(): NutritionPreferencesState {
@@ -36,13 +45,15 @@ export function loadNutritionPrefs(): NutritionPreferencesState {
     const parsed = JSON.parse(raw) as Partial<NutritionPreferencesState>;
     return {
       globalServings: parsed.globalServings === 2 ? 2 : 1,
+      lotServingsOverrides: parsed.lotServingsOverrides || {},
       mealServingsOverrides: parsed.mealServingsOverrides || {},
-      mealSwaps: parsed.mealSwaps || {},
       supplementsCheckedByDate: parsed.supplementsCheckedByDate || {},
       strengthBoostCheckedByDate: parsed.strengthBoostCheckedByDate || {},
       shoppingChecked: parsed.shoppingChecked || {},
       batchLotsChecked: parsed.batchLotsChecked || {},
-      manualShoppingItems: Array.isArray(parsed.manualShoppingItems) ? parsed.manualShoppingItems : [],
+      manualShoppingItems: Array.isArray(parsed.manualShoppingItems)
+        ? parsed.manualShoppingItems
+        : [],
     };
   } catch {
     return DEFAULT_NUTRITION_PREFS;
@@ -60,13 +71,13 @@ export function saveNutritionPrefs(prefs: NutritionPreferencesState): void {
 
 export function createManualShoppingItem(
   name: string,
-  trip: ShoppingTripKey,
-  aisle: AisleName
+  cycle: CycleId,
+  aisle: FreshAisleName
 ): ManualShoppingItem {
   return {
     id: `man_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: name.trim(),
-    trip,
+    cycle,
     aisle,
     checked: false,
   };

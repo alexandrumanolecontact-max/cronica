@@ -1,12 +1,14 @@
 import React, { useMemo } from 'react';
 import {
-  AlertCircle,
+  BellRing,
   Check,
+  ChefHat,
   Droplets,
   Dumbbell,
   Footprints,
   Leaf,
   Pill,
+  ShoppingBasket,
   Sparkles,
   Zap,
 } from 'lucide-react';
@@ -16,8 +18,10 @@ import {
   SUPPLEMENTS_PROTOCOL,
 } from '../../engine/nutritionEngine';
 import type {
+  CycleId,
   MealCategory,
   NutritionPreferencesState,
+  PrepBannerInfo,
   ResolvedDayPlan,
 } from '../../types/nutrition';
 import { MealCard } from './MealCard';
@@ -26,14 +30,15 @@ interface NutritionTodayTabProps {
   activeDate: string;
   isEditingPastDate: boolean;
   dayPlan: ResolvedDayPlan;
+  prepBanner: PrepBannerInfo | null;
   mealsCompleted: string[];
   gregerItems: string[];
   waterMl: number;
   prefs: NutritionPreferencesState;
+  onOpenShoppingCycle: (weekNum: number, cycle: CycleId) => void;
+  onOpenBatchCycle: (weekNum: number, cycle: CycleId) => void;
   onToggleMealCompleted: (completionKey: string) => void;
-  onChangeMealServings: (slot: MealCategory, servings: 1 | 2) => void;
-  onSwapMeal: (slot: MealCategory, newMealId: string) => void;
-  onResetSwap: (slot: MealCategory) => void;
+  onChangeSlotServings: (slot: MealCategory, lotCycle: CycleId | null, servings: 1 | 2) => void;
   onToggleSupplement: (suppId: 'proteina' | 'creatina') => void;
   onToggleStrengthBoost: () => void;
   onAddWater: (deltaMl: number) => void;
@@ -45,14 +50,15 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
   activeDate,
   isEditingPastDate,
   dayPlan,
+  prepBanner,
   mealsCompleted,
   gregerItems,
   waterMl,
   prefs,
+  onOpenShoppingCycle,
+  onOpenBatchCycle,
   onToggleMealCompleted,
-  onChangeMealServings,
-  onSwapMeal,
-  onResetSwap,
+  onChangeSlotServings,
   onToggleSupplement,
   onToggleStrengthBoost,
   onAddWater,
@@ -105,15 +111,15 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
   const satPct = Math.min(100, Math.round((eatenMacros.grasimiSaturate / satLimit) * 100));
   const satOver = eatenMacros.grasimiSaturate > satLimit;
 
-  // Hydration: 2.0 L ideal target + emerald bonus badge (per user preference!)
+  // Hydration: 2.0 L ideal target + emerald bonus badge
   const waterPct = Math.min(100, Math.round((waterMl / 2000) * 100));
   const waterBonusMl = Math.max(0, waterMl - 2000);
   const hydrationHint = useMemo(() => {
     const rem = Math.max(0, 2000 - waterMl);
     if (rem === 0) {
       return waterBonusMl > 0
-        ? `Țintă 2 L atinsă · +${(waterBonusMl / 1000).toFixed(2)} L bonus ✓`
-        : 'Țintă 2 L atinsă · orice extra e bonus ✓';
+        ? `Țintă atinsă · +${(waterBonusMl / 1000).toFixed(2)} L bonus ✓`
+        : 'Țintă 2 L atinsă ✓';
     }
     if (isEditingPastDate) return `Completare ${activeDate}`;
     const now = new Date();
@@ -123,7 +129,6 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
     return `~1 pahar la ${everyMin} min`;
   }, [waterMl, waterBonusMl, isEditingPastDate, activeDate]);
 
-  // Protein powder dynamic location message
   const proteinSupp = SUPPLEMENTS_PROTOCOL.find((s) => s.id === 'proteina')!;
   const creatineSupp = SUPPLEMENTS_PROTOCOL.find((s) => s.id === 'creatina')!;
 
@@ -132,12 +137,8 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
       const s = dayPlan.proteinMealSlots[0];
       return `Deja inclusă azi în: ${s.slotLabel} (${s.meal.titlu}) — nu o dubla separat.`;
     }
-    if (dayPlan.proteinMealSlots.length > 1) {
-      const labels = dayPlan.proteinMealSlots.map((s) => s.slotLabel).join(' și ');
-      return `Atenție (după Swap): ai 2 mese cu pudră (${labels}) — folosește doar 1 doză totală (2 cupe) azi.`;
-    }
-    return 'După Swap, nicio masă de azi nu conține pudra — ia 2 cupe separat cu apă/lapte de soia.';
-  }, [dayPlan.proteinMealSlots]);
+    return proteinSupp.timingForta;
+  }, [dayPlan.proteinMealSlots, proteinSupp.timingForta]);
 
   const gregerDoneCount = DAILY_GREGER_CHECKLIST.filter((item) =>
     item.id === 'apa' ? waterMl >= 2000 || gregerItems.includes('apa') : gregerItems.includes(item.id)
@@ -145,7 +146,53 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Header Summary Card: Date, Week X/52, Cycle, Season, Sport Day Type */}
+      {/* D-1 PREPARATION BANNER (Saturday evening & Sunday -> Cycle A; Tuesday evening & Wednesday -> Cycle B) */}
+      {prepBanner && (
+        <div className="rounded-2xl border-2 border-[#355E43] bg-gradient-to-br from-[#274632] to-[#355E43] p-3.5 text-[#F6F1E5] shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <BellRing className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#F1C96E]" />
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#C6E4CE]">
+                  Reminder cu 1 zi înainte · Zero Risipă
+                </div>
+                <h3 className="mt-0.5 font-display text-[14px] font-extrabold text-white">
+                  {prepBanner.title}
+                </h3>
+                <p className="mt-0.5 text-[11.5px] leading-snug text-[#E2EFE5]">
+                  {prepBanner.subtitle}
+                </p>
+              </div>
+            </div>
+            {prepBanner.isCooked && (
+              <span className="shrink-0 rounded-full bg-[#4F9A69] px-2 py-0.5 text-[10px] font-bold text-white">
+                Lot gătit ✓
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onOpenShoppingCycle(prepBanner.targetWeekNum, prepBanner.targetCycle)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F3E7CC] px-3 py-2 text-[11.5px] font-extrabold text-[#2C241E] transition hover:bg-white active:scale-[0.98]"
+            >
+              <ShoppingBasket className="h-3.5 w-3.5 text-[#355E43]" />
+              {prepBanner.shopButtonLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenBatchCycle(prepBanner.targetWeekNum, prepBanner.targetCycle)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#72A784] bg-[#213B2A]/60 px-3 py-2 text-[11.5px] font-extrabold text-white transition hover:bg-[#1A3022] active:scale-[0.98]"
+            >
+              <ChefHat className="h-3.5 w-3.5 text-[#F1C96E]" />
+              {prepBanner.cookButtonLabel}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Header Summary Card: Date, Week X/52, Cycle, Season, Sport Day Type & 1-Person Macros */}
       <div className="rounded-2xl border border-[#D4C4A6] bg-gradient-to-br from-[#F7F1E2] to-[#ECE2CD] p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -161,9 +208,7 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
 
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold ${
-              isForta
-                ? 'bg-[#8E4B20] text-[#FFF8EE]'
-                : 'bg-[#2E627C] text-[#F1F8FB]'
+              isForta ? 'bg-[#8E4B20] text-[#FFF8EE]' : 'bg-[#2E627C] text-[#F1F8FB]'
             }`}
           >
             {isForta ? <Dumbbell className="h-3.5 w-3.5" /> : <Footprints className="h-3.5 w-3.5" />}
@@ -180,7 +225,6 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
 
         {/* 1-Person Live Macro Progress Bars (STRICTLY 1 PERSON!) */}
         <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-[#DDD0B6] bg-[#FAF6EC]/90 p-2.5">
-          {/* Kcal */}
           <div>
             <div className="flex items-baseline justify-between text-[10.5px] font-bold">
               <span className="text-[#5C4E42]">Calorii</span>
@@ -199,7 +243,6 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
             </div>
           </div>
 
-          {/* Protein */}
           <div>
             <div className="flex items-baseline justify-between text-[10.5px] font-bold">
               <span className="text-[#5C4E42]">Proteină</span>
@@ -218,7 +261,6 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
             </div>
           </div>
 
-          {/* Saturated Fat */}
           <div>
             <div className="flex items-baseline justify-between text-[10.5px] font-bold">
               <span className="text-[#5C4E42]">Gr. sat.</span>
@@ -232,9 +274,7 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
               <div
                 style={{ width: `${satPct}%` }}
                 className={`h-full rounded-full transition-all duration-300 ${
-                  satOver
-                    ? 'bg-[#B23A22]'
-                    : 'bg-gradient-to-r from-[#C97C4B] to-[#9E522B]'
+                  satOver ? 'bg-[#B23A22]' : 'bg-gradient-to-r from-[#C97C4B] to-[#9E522B]'
                 }`}
               />
             </div>
@@ -248,7 +288,7 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
           <span>
             Mese bifate: <strong className="text-[#2C241E]">{eatenCount}/4</strong>
             {eatenCount >= 3 && (
-              <span className="ml-1.5 text-[#2E6340]">✓ Meniu zilnic bifat în Citadelă</span>
+              <span className="ml-1.5 text-[#2E6340]">✓ Meniu bifat în Citadelă</span>
             )}
           </span>
           <span className="text-[10px] text-[#756555]">Macro = strict 1 pers.</span>
@@ -305,7 +345,6 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
         </div>
 
         <div className="mt-2.5 space-y-2">
-          {/* Protein */}
           <button
             type="button"
             onClick={() => onToggleSupplement('proteina')}
@@ -330,15 +369,11 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
                 <span className="text-[10px] font-bold text-[#2E627C]">22g proteină</span>
               </div>
               <p className="mt-0.5 text-[11px] leading-snug text-[#395561]">
-                {dayPlan.proteinMealSlots.length !== 1 && (
-                  <AlertCircle className="mr-1 inline h-3 w-3 text-[#A96B1B]" />
-                )}
                 {proteinLocationNote}
               </p>
             </div>
           </button>
 
-          {/* Creatine */}
           <button
             type="button"
             onClick={() => onToggleSupplement('creatina')}
@@ -376,14 +411,14 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
         </div>
       </div>
 
-      {/* The 4 Daily Meals */}
+      {/* The 4 FIXED Daily Meals (Zero Decisions!) */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-[#2C241E]">
-            Cele 4 Mese ale Zilei ({dayPlan.rotationWeekName})
+            Meniul Fix de Azi · Ciclul {dayPlan.sport.ciclu}
           </h4>
           <span className="text-[10.5px] font-semibold text-[#6B5B4D]">
-            Apasă caseta când mănânci
+            Zero decizii — bifezi când mănânci
           </span>
         </div>
 
@@ -398,15 +433,13 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
               checked={isChecked}
               isNextNow={isNextNow}
               onToggleEaten={() => onToggleMealCompleted(slot.completionKey)}
-              onChangeServings={(n) => onChangeMealServings(slot.slot, n)}
-              onSwapMeal={(newId) => onSwapMeal(slot.slot, newId)}
-              onResetSwap={() => onResetSwap(slot.slot)}
+              onChangeServings={(n) => onChangeSlotServings(slot.slot, slot.lotCycle, n)}
             />
           );
         })}
       </div>
 
-      {/* Hydration (2.0 L ideal target + emerald bonus badge) & Greger Longevity Mini-Checklist */}
+      {/* Hydration (2.0 L ideal target + emerald bonus badge) */}
       <div className="rounded-2xl border border-[#C6D5DB] bg-gradient-to-br from-[#EDF5F7] to-[#E3EFEA] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -419,7 +452,7 @@ export const NutritionTodayTab: React.FC<NutritionTodayTabProps> = ({
             </span>
           </div>
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
               waterBonusMl > 0
                 ? 'bg-[#355E43] text-[#EEF7F0]'
                 : waterPct >= 100

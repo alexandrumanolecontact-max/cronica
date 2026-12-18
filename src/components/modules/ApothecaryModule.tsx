@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Users } from 'lucide-react';
 import { useCronica } from '../../context/CronicaContext';
+import { getIasiHour } from '../../engine/cityEngine';
 import {
   getDayKeyFromISO,
+  getDefaultShoppingCycleForDay,
+  getPrepBannerForDay,
   getResolvedDayPlan,
   getSeasonForDate,
   getWeekNumberOfYear,
@@ -10,24 +13,24 @@ import {
 import {
   createManualShoppingItem,
   loadNutritionPrefs,
+  makeLotPrefKey,
   makeSlotPrefKey,
   saveNutritionPrefs,
 } from '../../lib/nutritionStorage';
 import type {
-  AisleName,
-  BatchLotKey,
+  CycleId,
   DayKey,
+  FreshAisleName,
   MealCategory,
   NutritionPreferencesState,
-  ShoppingTripKey,
 } from '../../types/nutrition';
 import { NutritionTodayTab } from '../nutrition/NutritionTodayTab';
-import { NutritionAnnualPlanTab } from '../nutrition/NutritionAnnualPlanTab';
 import { NutritionBatchTab } from '../nutrition/NutritionBatchTab';
 import { NutritionShoppingTab } from '../nutrition/NutritionShoppingTab';
+import { NutritionAnnualPlanTab } from '../nutrition/NutritionAnnualPlanTab';
 import { NutritionPharmacyTab } from '../nutrition/NutritionPharmacyTab';
 
-type NutritionTabId = 'today' | 'plan' | 'batch' | 'shopping' | 'pharmacy';
+type NutritionTabId = 'today' | 'batch' | 'shopping' | 'plan' | 'pharmacy';
 
 export const ApothecaryModule: React.FC = () => {
   const {
@@ -55,11 +58,16 @@ export const ApothecaryModule: React.FC = () => {
   const currentSeason = useMemo(() => getSeasonForDate(activeDate), [activeDate]);
 
   const [selectedWeek, setSelectedWeek] = useState<number>(currentWeekNum);
+  const [shoppingCycle, setShoppingCycle] = useState<CycleId>(() =>
+    getDefaultShoppingCycleForDay(currentDayKey)
+  );
+  const [highlightedBatchCycle, setHighlightedBatchCycle] = useState<CycleId | null>(null);
 
-  // Sync selected week when user changes activeDate via ActiveDateBar / Time Machine
+  // Sync selected week & default shopping cycle when activeDate changes (ActiveDateBar / Time Machine)
   useEffect(() => {
     setSelectedWeek(currentWeekNum);
-  }, [currentWeekNum]);
+    setShoppingCycle(getDefaultShoppingCycleForDay(currentDayKey));
+  }, [currentWeekNum, currentDayKey]);
 
   // Persist nutrition preferences automatically in localStorage
   useEffect(() => {
@@ -71,11 +79,22 @@ export const ApothecaryModule: React.FC = () => {
     [currentWeekNum, currentDayKey, prefs, currentSeason]
   );
 
-  const customServingsCount = useMemo(
-    () =>
-      Object.values(prefs.mealServingsOverrides).filter((v) => v !== prefs.globalServings).length,
-    [prefs.mealServingsOverrides, prefs.globalServings]
-  );
+  // D-1 Preparation Card (Sat evening / Sun -> Cycle A; Tue evening / Wed -> Cycle B)
+  // When viewing a past date via ActiveDateBar, assume evening (18:00) on Sat/Tue so banner is inspectable.
+  const prepBanner = useMemo(() => {
+    const hour = isEditingPastDate ? 18 : getIasiHour();
+    return getPrepBannerForDay(currentDayKey, currentWeekNum, hour, prefs);
+  }, [currentDayKey, currentWeekNum, isEditingPastDate, prefs]);
+
+  const customOverridesCount = useMemo(() => {
+    const lotCount = Object.values(prefs.lotServingsOverrides).filter(
+      (v) => v !== prefs.globalServings
+    ).length;
+    const mealCount = Object.values(prefs.mealServingsOverrides).filter(
+      (v) => v !== prefs.globalServings
+    ).length;
+    return lotCount + mealCount;
+  }, [prefs.lotServingsOverrides, prefs.mealServingsOverrides, prefs.globalServings]);
 
   const setGlobalServings = useCallback((servings: 1 | 2) => {
     setPrefs((prev) => ({
@@ -87,53 +106,56 @@ export const ApothecaryModule: React.FC = () => {
   const clearServingsOverrides = useCallback(() => {
     setPrefs((prev) => ({
       ...prev,
+      lotServingsOverrides: {},
       mealServingsOverrides: {},
     }));
   }, []);
 
-  const setMealServings = useCallback(
+  const setLotServings = useCallback((weekNum: number, cycle: CycleId, servings: 1 | 2) => {
+    const key = makeLotPrefKey(weekNum, cycle);
+    setPrefs((prev) => {
+      const next = { ...prev.lotServingsOverrides };
+      if (servings === prev.globalServings) {
+        delete next[key];
+      } else {
+        next[key] = servings;
+      }
+      return {
+        ...prev,
+        lotServingsOverrides: next,
+      };
+    });
+  }, []);
+
+  const setFastMealServings = useCallback(
     (weekNum: number, dayKey: DayKey, slot: MealCategory, servings: 1 | 2) => {
       const key = makeSlotPrefKey(weekNum, dayKey, slot);
       setPrefs((prev) => {
-        const nextOverrides = { ...prev.mealServingsOverrides };
+        const next = { ...prev.mealServingsOverrides };
         if (servings === prev.globalServings) {
-          delete nextOverrides[key];
+          delete next[key];
         } else {
-          nextOverrides[key] = servings;
+          next[key] = servings;
         }
         return {
           ...prev,
-          mealServingsOverrides: nextOverrides,
+          mealServingsOverrides: next,
         };
       });
     },
     []
   );
 
-  const swapMeal = useCallback(
-    (weekNum: number, dayKey: DayKey, slot: MealCategory, newMealId: string) => {
-      const key = makeSlotPrefKey(weekNum, dayKey, slot);
-      setPrefs((prev) => ({
-        ...prev,
-        mealSwaps: {
-          ...prev.mealSwaps,
-          [key]: newMealId,
-        },
-      }));
-    },
-    []
-  );
+  const handleOpenShoppingCycle = useCallback((weekNum: number, cycle: CycleId) => {
+    setSelectedWeek(weekNum);
+    setShoppingCycle(cycle);
+    setTab('shopping');
+  }, []);
 
-  const resetSwap = useCallback((weekNum: number, dayKey: DayKey, slot: MealCategory) => {
-    const key = makeSlotPrefKey(weekNum, dayKey, slot);
-    setPrefs((prev) => {
-      const nextSwaps = { ...prev.mealSwaps };
-      delete nextSwaps[key];
-      return {
-        ...prev,
-        mealSwaps: nextSwaps,
-      };
-    });
+  const handleOpenBatchCycle = useCallback((weekNum: number, cycle: CycleId) => {
+    setSelectedWeek(weekNum);
+    setHighlightedBatchCycle(cycle);
+    setTab('batch');
   }, []);
 
   const toggleSupplement = useCallback(
@@ -165,8 +187,8 @@ export const ApothecaryModule: React.FC = () => {
     }));
   }, [activeDate]);
 
-  const toggleBatchLotDone = useCallback((weekNum: number, lotKey: BatchLotKey) => {
-    const key = `${weekNum}:${lotKey}`;
+  const toggleBatchLotDone = useCallback((weekNum: number, cycle: CycleId) => {
+    const key = makeLotPrefKey(weekNum, cycle);
     setPrefs((prev) => ({
       ...prev,
       batchLotsChecked: {
@@ -186,8 +208,8 @@ export const ApothecaryModule: React.FC = () => {
     }));
   }, []);
 
-  const resetShoppingChecks = useCallback((weekNum: number, trip: ShoppingTripKey) => {
-    const prefix = `${weekNum}:${trip}:`;
+  const resetShoppingChecks = useCallback((weekNum: number, cycle: CycleId) => {
+    const prefix = `${weekNum}:${cycle}:`;
     setPrefs((prev) => {
       const nextChecked = { ...prev.shoppingChecked };
       for (const k of Object.keys(nextChecked)) {
@@ -197,15 +219,15 @@ export const ApothecaryModule: React.FC = () => {
         ...prev,
         shoppingChecked: nextChecked,
         manualShoppingItems: prev.manualShoppingItems.map((m) =>
-          m.trip === trip ? { ...m, checked: false } : m
+          m.cycle === cycle ? { ...m, checked: false } : m
         ),
       };
     });
   }, []);
 
   const addManualShoppingItem = useCallback(
-    (name: string, trip: ShoppingTripKey, aisle: AisleName) => {
-      const item = createManualShoppingItem(name, trip, aisle);
+    (name: string, cycle: CycleId, aisle: FreshAisleName) => {
+      const item = createManualShoppingItem(name, cycle, aisle);
       setPrefs((prev) => ({
         ...prev,
         manualShoppingItems: [...prev.manualShoppingItems, item],
@@ -237,18 +259,18 @@ export const ApothecaryModule: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Users className="h-4 w-4 text-[#355E43]" />
-            <span className="text-xs font-extrabold text-[#2C241E]">Gătesc pentru:</span>
+            <span className="text-xs font-extrabold text-[#2C241E]">Gătesc implicit pt.:</span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {customServingsCount > 0 && (
+            {customOverridesCount > 0 && (
               <button
                 type="button"
                 onClick={clearServingsOverrides}
                 className="rounded-lg bg-[#E4D6BC] px-2 py-1 text-[10px] font-bold text-[#6E4D1B] hover:bg-[#D8C6A5]"
-                title="Aplică multiplicatorul global pe toate mesele"
+                title="Aplică multiplicatorul global pe toate loturile și mesele"
               >
-                Reset excepții ({customServingsCount})
+                Reset excepții ({customOverridesCount})
               </button>
             )}
             <div className="flex rounded-xl border border-[#C8B89A] bg-white p-0.5">
@@ -273,37 +295,30 @@ export const ApothecaryModule: React.FC = () => {
         </div>
 
         <p className="mt-1 text-[10.5px] leading-snug text-[#5C4E42]">
-          {prefs.globalServings === 2 ? (
-            <>
-              Ingredientele, <strong>Batch</strong> & <strong>Lista</strong> sunt pe <strong>2×</strong>{' '}
-              (poți pune <strong>1×</strong> individual pe orice masă). <strong>Macro-urile</strong> și{' '}
-              <strong>suplimentele</strong> rămân strict pt. <strong>1 pers</strong>.
-            </>
-          ) : (
-            <>
-              Implicit <strong>1×</strong> (poți trece rapid la <strong>2×</strong> individual pe
-              Prânz/Cină). <strong>Macro-urile</strong> și <strong>suplimentele</strong> sunt mereu
-              strict pt. <strong>1 pers</strong>.
-            </>
-          )}
+          Poți regla <strong>1 pers / 2 pers</strong> separat pe <strong>Lot A</strong>,{' '}
+          <strong>Lot B</strong> și pe orice masă rapidă. <strong>Macro-urile</strong> și{' '}
+          <strong>suplimentele</strong> rămân mereu strict pt. <strong>1 pers</strong>.
         </p>
       </div>
 
-      {/* 5 Crisp Navigation Tabs */}
+      {/* Exact 5 Navigation Tabs: Azi · Gătit · Listă · Plan 52 · Farmacie */}
       <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#E6DAC4] p-1">
         {(
           [
             { id: 'today', label: 'Azi' },
-            { id: 'plan', label: 'Plan 52' },
-            { id: 'batch', label: 'Batch' },
+            { id: 'batch', label: 'Gătit' },
             { id: 'shopping', label: 'Listă' },
+            { id: 'plan', label: 'Plan 52' },
             { id: 'pharmacy', label: 'Farmacie' },
           ] as const
         ).map((t) => (
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setTab(t.id);
+              if (t.id !== 'batch') setHighlightedBatchCycle(null);
+            }}
             className={`rounded-lg px-1 py-2 text-[11px] font-extrabold transition ${
               tab === t.id
                 ? 'bg-[#2C241E] text-[#F6ECE0] shadow-xs'
@@ -315,24 +330,27 @@ export const ApothecaryModule: React.FC = () => {
         ))}
       </div>
 
-      {/* Tab 1: Azi (Dashboard Zilnic) */}
+      {/* Tab 1: Azi (Dashboard Zilnic + Card Pregătire D-1) */}
       {tab === 'today' && (
         <NutritionTodayTab
           activeDate={activeDate}
           isEditingPastDate={isEditingPastDate}
           dayPlan={todayPlan}
+          prepBanner={prepBanner}
           mealsCompleted={activeLog.mealsCompleted}
           gregerItems={activeLog.gregerItems}
           waterMl={activeLog.waterMl}
           prefs={prefs}
+          onOpenShoppingCycle={handleOpenShoppingCycle}
+          onOpenBatchCycle={handleOpenBatchCycle}
           onToggleMealCompleted={(completionKey) => toggleMealCompleted(completionKey, activeDate)}
-          onChangeMealServings={(slot, servings) =>
-            setMealServings(currentWeekNum, currentDayKey, slot, servings)
-          }
-          onSwapMeal={(slot, newMealId) =>
-            swapMeal(currentWeekNum, currentDayKey, slot, newMealId)
-          }
-          onResetSwap={(slot) => resetSwap(currentWeekNum, currentDayKey, slot)}
+          onChangeSlotServings={(slot, lotCycle, servings) => {
+            if (lotCycle) {
+              setLotServings(currentWeekNum, lotCycle, servings);
+            } else {
+              setFastMealServings(currentWeekNum, currentDayKey, slot, servings);
+            }
+          }}
           onToggleSupplement={toggleSupplement}
           onToggleStrengthBoost={toggleStrengthBoost}
           onAddWater={(ml) => addWater(ml, activeDate)}
@@ -341,7 +359,39 @@ export const ApothecaryModule: React.FC = () => {
         />
       )}
 
-      {/* Tab 2: Plan Anual (52 Săptămâni) */}
+      {/* Tab 2: Gătit (Batch Cooking — Lot A Duminică 3/6 & Lot B Miercuri 4/8) */}
+      {tab === 'batch' && (
+        <NutritionBatchTab
+          selectedWeek={selectedWeek}
+          highlightedCycle={highlightedBatchCycle}
+          year={activeYear}
+          prefs={prefs}
+          onSelectWeek={setSelectedWeek}
+          onChangeLotServings={setLotServings}
+          onToggleBatchLotDone={toggleBatchLotDone}
+          onOpenShoppingCycle={handleOpenShoppingCycle}
+        />
+      )}
+
+      {/* Tab 3: Cumpărături (Anti-risipă 2×/săptămână: Duminică L–Mi | Miercuri J–D) */}
+      {tab === 'shopping' && (
+        <NutritionShoppingTab
+          selectedWeek={selectedWeek}
+          activeCycle={shoppingCycle}
+          year={activeYear}
+          prefs={prefs}
+          onSelectWeek={setSelectedWeek}
+          onSelectCycle={setShoppingCycle}
+          onChangeLotServings={setLotServings}
+          onToggleShoppingItem={toggleShoppingItem}
+          onResetShoppingChecks={resetShoppingChecks}
+          onAddManualItem={addManualShoppingItem}
+          onToggleManualItem={toggleManualShoppingItem}
+          onRemoveManualItem={removeManualShoppingItem}
+        />
+      )}
+
+      {/* Tab 4: Planul pe 1 An (52 Săptămâni — Fix) */}
       {tab === 'plan' && (
         <NutritionAnnualPlanTab
           selectedWeek={selectedWeek}
@@ -350,35 +400,10 @@ export const ApothecaryModule: React.FC = () => {
           year={activeYear}
           prefs={prefs}
           onSelectWeek={setSelectedWeek}
-          onChangeMealServings={setMealServings}
-          onSwapMeal={swapMeal}
-          onResetSwap={resetSwap}
-        />
-      )}
-
-      {/* Tab 3: Gătit în Avans (Batch Cooking) */}
-      {tab === 'batch' && (
-        <NutritionBatchTab
-          selectedWeek={selectedWeek}
-          year={activeYear}
-          prefs={prefs}
-          onSelectWeek={setSelectedWeek}
-          onToggleBatchLotDone={toggleBatchLotDone}
-        />
-      )}
-
-      {/* Tab 4: Cumpărături (2× / săptămână — Lidl & Carrefour) */}
-      {tab === 'shopping' && (
-        <NutritionShoppingTab
-          selectedWeek={selectedWeek}
-          year={activeYear}
-          prefs={prefs}
-          onSelectWeek={setSelectedWeek}
-          onToggleShoppingItem={toggleShoppingItem}
-          onResetShoppingChecks={resetShoppingChecks}
-          onAddManualItem={addManualShoppingItem}
-          onToggleManualItem={toggleManualShoppingItem}
-          onRemoveManualItem={removeManualShoppingItem}
+          onChangeLotServings={setLotServings}
+          onChangeFastMealServings={setFastMealServings}
+          onOpenBatchCycle={handleOpenBatchCycle}
+          onOpenShoppingCycle={handleOpenShoppingCycle}
         />
       )}
 

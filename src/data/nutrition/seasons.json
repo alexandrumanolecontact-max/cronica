@@ -10,7 +10,7 @@
       ],
       "fruct_sezon": "Măr sau pară coaptă (fără coajă) / Kiwi copt",
       "leguma_sezon": "Dovleac plăcintar copt / Păstârnac / Morcov",
-      "sfatSezon": "Folosește afine/zmeură și broccoli congelat (Lidl/Carrefour) — păstrează toți antioxidanții și au preț optim."
+      "sfatSezon": "Folosește fructe de pădure și broccoli congelat (Lidl/Carrefour) — păstrează toți antioxidanții."
     },
     {
       "id": "primavara",
@@ -22,7 +22,7 @@
       ],
       "fruct_sezon": "Căpșuni proaspete / Kiwi copt / Măr",
       "leguma_sezon": "Spanac baby proaspăt / Dovlecel tânăr / Vârfuri moi de sparanghel",
-      "sfatSezon": "Adaugă din belșug verdețuri proaspete (mărar, pătrunjel, leurdă tocată fin) peste supe și pește."
+      "sfatSezon": "Adaugă din belșug mărar și pătrunjel proaspăt peste pește și supe."
     },
     {
       "id": "vara",
@@ -34,7 +34,7 @@
       ],
       "fruct_sezon": "Piersici/nectarine moi (fără coajă) / Afine proaspete / Pepene galben",
       "leguma_sezon": "Ardei copt curățat de coajă / Dovlecel / Vinete coapte tocate fin",
-      "sfatSezon": "Crește hidratarea spre 3–3,5 L apă/zi (mai ales cu creatină și antrenamente pe căldură)."
+      "sfatSezon": "Crește hidratarea spre 3–3,5 L apă/zi (important cu creatina pe căldură)."
     },
     {
       "id": "toamna",
@@ -45,8 +45,8 @@
         11
       ],
       "fruct_sezon": "Pere moi / Mere coapte / Prune coapte (fără coajă)",
-      "leguma_sezon": "Dovleac copt / Sfeclă roșie coaptă (excelentă pentru sport!) / Conopidă",
-      "sfatSezon": "Sfecla roșie coaptă conține nitrați naturali care îmbunătățesc circulația și rezistența la sală."
+      "leguma_sezon": "Dovleac copt / Sfeclă roșie coaptă / Conopidă",
+      "sfatSezon": "Sfecla roșie coaptă crește nitrații naturali și susține performanța la sală."
     }
   ]
 }

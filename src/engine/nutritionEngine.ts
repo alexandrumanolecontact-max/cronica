@@ -3,25 +3,26 @@ import weeksJson from '../data/nutrition/weeks.json';
 import seasonsJson from '../data/nutrition/seasons.json';
 import supplementsJson from '../data/nutrition/supplementsAndGreger.json';
 import { getDayOfWeekRo } from './cityEngine';
-import { makeSlotPrefKey } from '../lib/nutritionStorage';
+import { makeLotPrefKey, makeSlotPrefKey } from '../lib/nutritionStorage';
 import type {
   AggregatedIngredient,
   AisleName,
-  BatchLotKey,
-  BatchLotSummary,
-  BatchMealEntry,
+  CycleBatchPlan,
+  CycleId,
+  CycleShoppingPlan,
   DayKey,
+  FreshAisleName,
   GregerChecklistItem,
   MealCategory,
   MealRecord,
   NutritionPreferencesState,
+  PantryAisleName,
+  PrepBannerInfo,
   ResolvedDayPlan,
   ResolvedIngredient,
   ResolvedMealSlot,
   RotationWeekPlan,
   SeasonRecord,
-  ShoppingTripKey,
-  ShoppingTripSummary,
   SpicePharmacyItem,
   SportProgramDay,
   SupplementInfo,
@@ -63,6 +64,11 @@ export const DAY_ORDER: DayKey[] = [
   'duminica',
 ];
 
+export const CYCLE_DAYS: Record<CycleId, DayKey[]> = {
+  A: ['luni', 'marti', 'miercuri'],
+  B: ['joi', 'vineri', 'sambata', 'duminica'],
+};
+
 export const DAY_LABELS: Record<DayKey, string> = {
   luni: 'Luni',
   marti: 'Marți',
@@ -73,14 +79,14 @@ export const DAY_LABELS: Record<DayKey, string> = {
   duminica: 'Duminică',
 };
 
-export const DAY_SHORT_LABELS: Record<DayKey, string> = {
-  luni: 'Lun',
-  marti: 'Mar',
-  miercuri: 'Mie',
-  joi: 'Joi',
-  vineri: 'Vin',
-  sambata: 'Sâm',
-  duminica: 'Dum',
+export const DAY_TINY_LABELS: Record<DayKey, string> = {
+  luni: 'L',
+  marti: 'Ma',
+  miercuri: 'Mi',
+  joi: 'J',
+  vineri: 'V',
+  sambata: 'S',
+  duminica: 'D',
 };
 
 export const SLOT_ORDER: MealCategory[] = ['mic_dejun', 'pranz', 'gustare', 'cina'];
@@ -106,10 +112,15 @@ export const SLOT_COMPLETION_KEYS: Record<MealCategory, string> = {
   cina: 'nut_cina',
 };
 
-export const AISLE_ORDER: AisleName[] = [
+export const FRESH_AISLE_ORDER: FreshAisleName[] = [
   'Carne & Pește',
   'Lactate & Ouă',
   'Legume & Fructe',
+  'Brutărie',
+];
+
+export const PANTRY_AISLE_ORDER: PantryAisleName[] = [
+  'Congelator',
   'Cămară & Cereale',
   'Condimente & Ceai',
   'Suplimente',
@@ -117,11 +128,11 @@ export const AISLE_ORDER: AisleName[] = [
 
 /** Map ISO date (YYYY-MM-DD) -> Romanian day key */
 export function getDayKeyFromISO(isoDate: string): DayKey {
-  const dow = getDayOfWeekRo(isoDate); // 1=Mon .. 7=Sun
+  const dow = getDayOfWeekRo(isoDate);
   return DAY_ORDER[dow - 1] || 'luni';
 }
 
-/** ISO-8601 week number mapped into 1..52 strictly using UTC noon (timezone-safe!) */
+/** ISO-8601 week number mapped into 1..52 strictly using UTC noon */
 export function getWeekNumberOfYear(isoDate: string): number {
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return 1;
@@ -135,7 +146,11 @@ export function getWeekNumberOfYear(isoDate: string): number {
   return weekNo;
 }
 
-/** Exact 4-week rotation formula requested: ((numarSaptamanaAn - 1) % 4) + 1 */
+export function getNextWeekNumber(weekNum: number): number {
+  return (weekNum % 52) + 1;
+}
+
+/** Exact 4-week rotation formula: ((saptamanaAn - 1) % 4) + 1 */
 export function getRotationWeekId(weekNum: number): 1 | 2 | 3 | 4 {
   const safe = Math.max(1, Math.min(52, Math.floor(weekNum)));
   return ((((safe - 1) % 4) + 1) as 1 | 2 | 3 | 4);
@@ -155,10 +170,8 @@ export function getSeasonForDate(isoDate: string): SeasonRecord {
   return getSeasonForMonth(month);
 }
 
-/** Estimate the seasonal month for any week 1..52 in the given year (default 2027) */
 export function getSeasonForWeek(weekNum: number, year = 2027): SeasonRecord {
   const safeWeek = Math.max(1, Math.min(52, weekNum));
-  // Jan 4 is always in ISO week 1
   const jan4 = new Date(Date.UTC(year, 0, 4, 12, 0, 0));
   const dow = jan4.getUTCDay() || 7;
   const week1Mon = new Date(jan4.getTime() - (dow - 1) * 86400000);
@@ -177,25 +190,19 @@ export function getWeekDateRangeLabel(weekNum: number, year = 2027): string {
     'ian', 'feb', 'mar', 'apr', 'mai', 'iun',
     'iul', 'aug', 'sep', 'oct', 'noi', 'dec',
   ];
-  const sStr = `${start.getUTCDate()} ${months[start.getUTCMonth()]}`;
-  const eStr = `${end.getUTCDate()} ${months[end.getUTCMonth()]}`;
-  return `${sStr} – ${eStr}`;
+  return `${start.getUTCDate()} ${months[start.getUTCMonth()]} – ${end.getUTCDate()} ${months[end.getUTCMonth()]}`;
 }
 
 export function resolveSeasonalName(rawName: string, season: SeasonRecord): string {
   if (rawName.includes('fruct_sezon')) {
-    return `Fruct de sezon (${season.nume}: ${season.fruct_sezon})`;
+    return `Fruct de sezon (${season.fruct_sezon})`;
   }
   if (rawName.includes('leguma_sezon')) {
-    return `Legumă de sezon (${season.nume}: ${season.leguma_sezon})`;
+    return `Legumă de sezon (${season.leguma_sezon})`;
   }
   return rawName;
 }
 
-/**
- * Cleanly normalizes ingredient display variants so identical foods sum together
- * on Batch Cooking and Shopping Lists (e.g., "Dovlecel (ras în chiftele)" + "Dovlecel").
- */
 export function normalizeIngredientNameForAggregation(
   rawName: string,
   season: SeasonRecord
@@ -223,51 +230,142 @@ export function normalizeIngredientNameForAggregation(
 }
 
 export function formatQuantity(qty: number, unit: string): string {
-  const rounded = Math.round(qty * 10) / 10;
-  const formatted = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+  const rounded = Math.round(qty * 100) / 100;
+  const formatted = Number.isInteger(rounded)
+    ? String(rounded)
+    : rounded.toFixed(2).replace(/0$/, '').replace('.', ',');
   if (unit === 'g' && rounded >= 1000) {
-    const kg = (rounded / 1000).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1').replace('.', ',');
+    const kg = (rounded / 1000)
+      .toFixed(2)
+      .replace(/\.00$/, '')
+      .replace(/(\.\d)0$/, '$1')
+      .replace('.', ',');
     return `${kg} kg (${formatted} g)`;
   }
   if (unit === 'ml' && rounded >= 1000) {
-    const l = (rounded / 1000).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1').replace('.', ',');
+    const l = (rounded / 1000)
+      .toFixed(2)
+      .replace(/\.00$/, '')
+      .replace(/(\.\d)0$/, '$1')
+      .replace('.', ',');
     return `${l} L (${formatted} ml)`;
   }
   return `${formatted} ${unit}`;
 }
 
 export function formatShortQuantity(qty: number, unit: string): string {
-  const rounded = Math.round(qty * 10) / 10;
-  const formatted = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+  const rounded = Math.round(qty * 100) / 100;
+  const formatted = Number.isInteger(rounded)
+    ? String(rounded)
+    : rounded.toFixed(2).replace(/0$/, '').replace('.', ',');
   return `${formatted} ${unit}`;
 }
 
-export function getEffectiveServings(
+function shortMealLabel(title: string): string {
+  const clean = title.split('(')[0].trim();
+  if (clean.length <= 30) return clean;
+  return `${clean.slice(0, 29).trim()}…`;
+}
+
+/** Per-Lot cooking servings (1 or 2 people) */
+export function getEffectiveLotServings(
+  weekNum: number,
+  cycle: CycleId,
+  prefs: NutritionPreferencesState
+): 1 | 2 {
+  const override = prefs.lotServingsOverrides[makeLotPrefKey(weekNum, cycle)];
+  if (override === 1 || override === 2) return override;
+  return prefs.globalServings;
+}
+
+/** Per-fast-meal servings (Mic Dejun / Gustare / Cină) */
+export function getEffectiveFastMealServings(
   weekNum: number,
   dayKey: DayKey,
   slot: MealCategory,
   prefs: NutritionPreferencesState
-): { servings: 1 | 2; hasCustom: boolean } {
-  const key = makeSlotPrefKey(weekNum, dayKey, slot);
-  const override = prefs.mealServingsOverrides[key];
-  if (override === 1 || override === 2) {
-    return { servings: override, hasCustom: override !== prefs.globalServings };
-  }
-  return { servings: prefs.globalServings, hasCustom: false };
+): 1 | 2 {
+  const override = prefs.mealServingsOverrides[makeSlotPrefKey(weekNum, dayKey, slot)];
+  if (override === 1 || override === 2) return override;
+  return prefs.globalServings;
 }
 
-export function getSwapCandidates(slot: MealCategory, currentMeal: MealRecord): MealRecord[] {
-  // On Saturdays pranz is C2 (cina category) and cina is P1/P3/P5 (pranz category).
-  // Allow swapping within the meal's own category, plus for pranz/cina show the matching category cleanly.
-  const primaryCat = currentMeal.categorie;
-  const sameCat = NUTRITION_MEALS.filter((m) => m.categorie === primaryCat);
-  if (slot !== primaryCat && (slot === 'pranz' || slot === 'cina')) {
-    const slotCat = NUTRITION_MEALS.filter((m) => m.categorie === slot);
-    return [...sameCat, ...slotCat];
-  }
-  return sameCat;
+/**
+ * Default shopping cycle automatically opened on Tab "Listă" based on today's day:
+ * - Sat / Sun / Mon -> Cycle A (Duminică: L–Mi)
+ * - Tue / Wed / Thu / Fri -> Cycle B (Miercuri: J–D)
+ */
+export function getDefaultShoppingCycleForDay(dayKey: DayKey): CycleId {
+  if (dayKey === 'sambata' || dayKey === 'duminica' || dayKey === 'luni') return 'A';
+  return 'B';
 }
 
+/**
+ * D-1 Preparation Card displayed at top of "Azi":
+ * - Saturday evening (>=17:00) & all Sunday -> Pregătire Ciclul A (Luni–Miercuri) for NEXT week!
+ * - Tuesday evening (>=17:00) & all Wednesday -> Pregătire Ciclul B (Joi–Duminică) for CURRENT week!
+ */
+export function getPrepBannerForDay(
+  dayKey: DayKey,
+  currentWeekNum: number,
+  bucharestHour: number,
+  prefs: NutritionPreferencesState
+): PrepBannerInfo | null {
+  const isPrepA = (dayKey === 'sambata' && bucharestHour >= 17) || dayKey === 'duminica';
+  const isPrepB = (dayKey === 'marti' && bucharestHour >= 17) || dayKey === 'miercuri';
+
+  if (!isPrepA && !isPrepB) return null;
+
+  if (isPrepA) {
+    const targetWeekNum = getNextWeekNumber(currentWeekNum);
+    const plan = getRotationWeekPlan(targetWeekNum);
+    const meal = MEALS_BY_ID[plan.lotA.mealId] || NUTRITION_MEALS[0];
+    const servings = getEffectiveLotServings(targetWeekNum, 'A', prefs);
+    const totalPortions = plan.lotA.portiiPer1Persoana * servings;
+    const isCooked = Boolean(prefs.batchLotsChecked[makeLotPrefKey(targetWeekNum, 'A')]);
+    const isSunday = dayKey === 'duminica';
+
+    return {
+      targetCycle: 'A',
+      targetWeekNum,
+      title: `Pregătire Ciclul A (Luni–Miercuri · S${targetWeekNum})`,
+      subtitle: `${meal.titlu} · ${totalPortions} porții (${servings} pers.) — cumperi strict proaspăt pt. L–Mi, fără risipă.`,
+      shopButtonLabel: 'Deschide Lista Proaspătă de Duminică',
+      cookButtonLabel: isSunday
+        ? `Vezi ce gătesc Azi — Lot A (3 zile)`
+        : `Vezi ce gătesc mâine — Lot A (3 zile)`,
+      lotMealTitle: meal.titlu,
+      totalPortions,
+      isCooked,
+    };
+  }
+
+  const targetWeekNum = currentWeekNum;
+  const plan = getRotationWeekPlan(targetWeekNum);
+  const meal = MEALS_BY_ID[plan.lotB.mealId] || NUTRITION_MEALS[0];
+  const servings = getEffectiveLotServings(targetWeekNum, 'B', prefs);
+  const totalPortions = plan.lotB.portiiPer1Persoana * servings;
+  const isCooked = Boolean(prefs.batchLotsChecked[makeLotPrefKey(targetWeekNum, 'B')]);
+  const isWednesday = dayKey === 'miercuri';
+
+  return {
+    targetCycle: 'B',
+    targetWeekNum,
+    title: `Pregătire Ciclul B (Joi–Duminică · S${targetWeekNum})`,
+    subtitle: `${meal.titlu} · ${totalPortions} porții (${servings} pers.) — cumperi strict proaspăt pt. J–D.`,
+    shopButtonLabel: 'Deschide Lista Proaspătă de Miercuri',
+    cookButtonLabel: isWednesday
+      ? `Vezi ce gătesc Azi — Lot B (4 zile)`
+      : `Vezi ce gătesc mâine — Lot B (4 zile)`,
+    lotMealTitle: meal.titlu,
+    totalPortions,
+    isCooked,
+  };
+}
+
+/**
+ * Resolves the FIXED daily menu (NO Swap!) with strict Cycle A / Cycle B association.
+ */
 export function getResolvedDayPlan(
   weekNum: number,
   dayKey: DayKey,
@@ -277,16 +375,21 @@ export function getResolvedDayPlan(
   const rotation = getRotationWeekPlan(weekNum);
   const sport = SPORT_PROGRAM[dayKey];
   const dayMeals = rotation.zile[dayKey];
+  const cycle: CycleId = sport.ciclu;
+  const cycleLot = cycle === 'A' ? rotation.lotA : rotation.lotB;
+  const isCycleCooked = Boolean(prefs.batchLotsChecked[makeLotPrefKey(weekNum, cycle)]);
 
   const slots: ResolvedMealSlot[] = SLOT_ORDER.map((slot) => {
-    const defaultMealId = dayMeals[slot];
-    const prefKey = makeSlotPrefKey(weekNum, dayKey, slot);
-    const swappedId = prefs.mealSwaps[prefKey];
-    const effectiveMeal =
-      (swappedId && MEALS_BY_ID[swappedId]) || MEALS_BY_ID[defaultMealId] || NUTRITION_MEALS[0];
-    const { servings, hasCustom } = getEffectiveServings(weekNum, dayKey, slot, prefs);
+    // Lunch (`pranz`) is strictly enforced from the cycle's single Batch meal (lotA / lotB)
+    const mealId = slot === 'pranz' ? cycleLot.mealId : dayMeals[slot];
+    const meal = MEALS_BY_ID[mealId] || NUTRITION_MEALS[0];
 
-    const ingredients: ResolvedIngredient[] = effectiveMeal.ingredientePer1Persoana.map((ing) => {
+    const servings: 1 | 2 =
+      slot === 'pranz'
+        ? getEffectiveLotServings(weekNum, cycle, prefs)
+        : getEffectiveFastMealServings(weekNum, dayKey, slot, prefs);
+
+    const ingredients: ResolvedIngredient[] = meal.ingredientePer1Persoana.map((ing) => {
       // STRICT RULE: Supplement doses (2 cupe protein powder) stay strictly 1 person!
       const lockedToSinglePerson = ing.raion === 'Suplimente';
       const multiplier = lockedToSinglePerson ? 1 : servings;
@@ -295,7 +398,7 @@ export function getResolvedDayPlan(
         displayName: resolveSeasonalName(ing.nume, season),
         normalizedName: normalizeIngredientNameForAggregation(ing.nume, season),
         baseQuantity: ing.cantitate,
-        scaledQuantity: Math.round(ing.cantitate * multiplier * 10) / 10,
+        scaledQuantity: Math.round(ing.cantitate * multiplier * 100) / 100,
         unitate: ing.unitate,
         raion: (ing.raion as AisleName) || 'Cămară & Cereale',
         esteCamara: Boolean(ing.esteCamara),
@@ -303,26 +406,28 @@ export function getResolvedDayPlan(
       };
     });
 
-    const isBatch = effectiveMeal.tipGatire === 'Batch 3-4 zile';
-    const batchLot: BatchLotKey | null = isBatch ? sport.lotBatch : null;
+    const isLunchLot = slot === 'pranz';
+    const cookedDayShort = cycle === 'A' ? 'Duminică' : 'Miercuri';
+    const lotPortionLabel = isLunchLot
+      ? `Din Lot ${cycle} (gătit ${cookedDayShort}) — Porția ${sport.portieLot}`
+      : null;
 
     return {
       slot,
       slotLabel: SLOT_LABELS[slot],
       completionKey: SLOT_COMPLETION_KEYS[slot],
-      meal: effectiveMeal,
-      defaultMealId,
-      isSwapped: Boolean(swappedId && swappedId !== defaultMealId && MEALS_BY_ID[swappedId]),
+      meal,
       servings,
-      hasCustomServings: hasCustom,
-      batchLot,
+      lotCycle: isLunchLot ? cycle : null,
+      lotPortionLabel,
+      isLotCooked: isLunchLot && isCycleCooked,
       ingredients,
     };
   });
 
   const proteinMealSlots = slots.filter((s) => s.meal.continePudraProteica);
 
-  // STRICT RULE: Dashboard macros ALWAYS remain strictly for 1 person (user's own intake)!
+  // STRICT RULE: Dashboard macros ALWAYS remain strictly for 1 person!
   const totalMacros1Pers = slots.reduce(
     (acc, s) => ({
       kcal: acc.kcal + s.meal.macroPer1Persoana.kcal,
@@ -359,161 +464,136 @@ function classifyBatchGroup(ing: AggregatedIngredient): 'meat' | 'side' | 'veg' 
     lower.includes('fulgi de ovăz') ||
     lower.includes('pasată') ||
     lower.includes('ulei') ||
-    lower.includes('ouă') ||
     ing.aisle === 'Cămară & Cereale' ||
-    ing.aisle === 'Condimente & Ceai' ||
-    ing.aisle === 'Lactate & Ouă'
+    ing.aisle === 'Condimente & Ceai'
   ) {
     return 'side';
   }
   return 'veg';
 }
 
-export function computeBatchCookingPlan(
+/**
+ * Computes the EXACT 2 Batch Cooking sessions for a week:
+ * - Lot A (Duminică): 1 dish × 3 portions (1 pers) or 6 portions (2 pers) for Mon–Wed
+ * - Lot B (Miercuri seara): 1 dish × 4 portions (1 pers) or 8 portions (2 pers) for Thu–Sun
+ */
+export function computeCycleBatchPlans(
   weekNum: number,
   prefs: NutritionPreferencesState,
   season: SeasonRecord
-): BatchLotSummary[] {
-  const lotConfigs: {
-    lotKey: BatchLotKey;
-    title: string;
-    subtitle: string;
-    estimatedMinutes: number;
-    days: DayKey[];
-  }[] = [
-    {
-      lotKey: 'Lot A',
-      title: 'Lotul A — Duminică (Luni–Miercuri)',
-      subtitle: 'Gătești o singură dată la tavă / oală pentru primele 3 zile ale săptămânii',
-      estimatedMinutes: 60,
-      days: ['luni', 'marti', 'miercuri'],
-    },
-    {
-      lotKey: 'Lot B',
-      title: 'Lotul B — Miercuri seară (Joi–Sâmbătă)',
-      subtitle: 'A doua sesiune scurtă la mijlocul săptămânii — proaspăt, fără congelare',
-      estimatedMinutes: 45,
-      days: ['joi', 'vineri', 'sambata'],
-    },
-    {
-      lotKey: 'Proaspat',
-      title: 'Duminică — Proaspăt în ziua respectivă',
-      subtitle: 'Preparat de prânz gătit proaspăt duminica (opțional simultan cu Lotul A)',
-      estimatedMinutes: 35,
-      days: ['duminica'],
-    },
-  ];
+): [CycleBatchPlan, CycleBatchPlan] {
+  const rotation = getRotationWeekPlan(weekNum);
 
-  return lotConfigs
-    .map((cfg) => {
-      const mealMap = new Map<string, BatchMealEntry>();
-      const ingMap = new Map<string, AggregatedIngredient>();
-      const spiceSet = new Set<string>();
+  const buildLot = (cycle: CycleId): CycleBatchPlan => {
+    const spec = cycle === 'A' ? rotation.lotA : rotation.lotB;
+    const meal = MEALS_BY_ID[spec.mealId] || NUTRITION_MEALS[0];
+    const servings = getEffectiveLotServings(weekNum, cycle, prefs);
+    const totalPortions = spec.portiiPer1Persoana * servings;
+    const isCooked = Boolean(prefs.batchLotsChecked[makeLotPrefKey(weekNum, cycle)]);
 
-      for (const dayKey of cfg.days) {
-        const dayPlan = getResolvedDayPlan(weekNum, dayKey, prefs, season);
-        for (const slot of dayPlan.slots) {
-          if (slot.meal.tipGatire !== 'Batch 3-4 zile') continue;
+    const ingredients: ResolvedIngredient[] = meal.ingredientePer1Persoana.map((ing) => ({
+      rawName: ing.nume,
+      displayName: resolveSeasonalName(ing.nume, season),
+      normalizedName: normalizeIngredientNameForAggregation(ing.nume, season),
+      baseQuantity: ing.cantitate,
+      scaledQuantity: Math.round(ing.cantitate * totalPortions * 100) / 100,
+      unitate: ing.unitate,
+      raion: (ing.raion as AisleName) || 'Cămară & Cereale',
+      esteCamara: Boolean(ing.esteCamara),
+      lockedToSinglePerson: false,
+    }));
 
-          // Aggregate meal occurrences
-          const existingMeal = mealMap.get(slot.meal.id);
-          const dayTag = `${DAY_SHORT_LABELS[dayKey]} (${slot.servings}×)`;
-          if (existingMeal) {
-            existingMeal.dayLabels.push(dayTag);
-            existingMeal.totalPortions += slot.servings;
-          } else {
-            mealMap.set(slot.meal.id, {
-              mealId: slot.meal.id,
-              title: slot.meal.titlu,
-              dayLabels: [dayTag],
-              totalPortions: slot.servings,
-              timeMinutes: slot.meal.timpMinute,
-              spices: slot.meal.condimente,
-            });
-          }
+    const meats: AggregatedIngredient[] = [];
+    const sidesAndBase: AggregatedIngredient[] = [];
+    const vegetables: AggregatedIngredient[] = [];
 
-          for (const sp of slot.meal.condimente) {
-            spiceSet.add(sp);
-          }
-
-          // Aggregate scaled ingredients
-          for (const ing of slot.ingredients) {
-            const aggKey = `${ing.normalizedName.toLowerCase()}::${ing.unitate.toLowerCase()}`;
-            const cur = ingMap.get(aggKey);
-            if (cur) {
-              cur.quantity = Math.round((cur.quantity + ing.scaledQuantity) * 10) / 10;
-              if (!cur.sources.includes(slot.meal.id)) cur.sources.push(slot.meal.id);
-            } else {
-              ingMap.set(aggKey, {
-                key: aggKey,
-                name: ing.normalizedName,
-                quantity: ing.scaledQuantity,
-                unit: ing.unitate,
-                aisle: ing.raion,
-                esteCamara: ing.esteCamara,
-                lockedToSinglePerson: ing.lockedToSinglePerson,
-                sources: [slot.meal.id],
-              });
-            }
-          }
-        }
-      }
-
-      const allIngs = Array.from(ingMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'ro'));
-      const meats: AggregatedIngredient[] = [];
-      const sidesAndBase: AggregatedIngredient[] = [];
-      const vegetables: AggregatedIngredient[] = [];
-
-      for (const ing of allIngs) {
-        const grp = classifyBatchGroup(ing);
-        if (grp === 'meat') meats.push(ing);
-        else if (grp === 'side') sidesAndBase.push(ing);
-        else vegetables.push(ing);
-      }
-
-      return {
-        lotKey: cfg.lotKey,
-        title: cfg.title,
-        subtitle: cfg.subtitle,
-        estimatedMinutes: cfg.estimatedMinutes,
-        meals: Array.from(mealMap.values()),
-        meats,
-        sidesAndBase,
-        vegetables,
-        spices: Array.from(spiceSet),
+    for (const ing of ingredients) {
+      const agg: AggregatedIngredient = {
+        key: `${ing.normalizedName.toLowerCase()}::${ing.unitate.toLowerCase()}`,
+        name: ing.normalizedName,
+        quantity: ing.scaledQuantity,
+        unit: ing.unitate,
+        aisle: ing.raion,
+        esteCamara: ing.esteCamara,
+        lockedToSinglePerson: false,
+        usedFor: [`Lot ${cycle}`],
       };
-    })
-    .filter((lot) => lot.meals.length > 0);
-}
+      const grp = classifyBatchGroup(agg);
+      if (grp === 'meat') meats.push(agg);
+      else if (grp === 'side') sidesAndBase.push(agg);
+      else vegetables.push(agg);
+    }
 
-export function computeShoppingLists(
-  weekNum: number,
-  prefs: NutritionPreferencesState,
-  season: SeasonRecord
-): Record<ShoppingTripKey, ShoppingTripSummary> {
-  const buckets: Record<ShoppingTripKey, Map<string, AggregatedIngredient>> = {
-    Duminica: new Map(),
-    Miercuri: new Map(),
-    Camara: new Map(),
+    return {
+      cycle,
+      weekNum,
+      lotLabel: `Lot ${cycle}`,
+      title:
+        cycle === 'A'
+          ? `Duminică: Lot A — ${totalPortions} porții (Luni–Miercuri)`
+          : `Miercuri seara: Lot B — ${totalPortions} porții (Joi–Duminică)`,
+      subtitle:
+        cycle === 'A'
+          ? `Gătești o singură dată Duminică pentru primele 3 zile (${servings === 2 ? '2 persoane × 3 zile' : '1 persoană × 3 zile'})`
+          : `Gătești o singură dată Miercuri seara pentru următoarele 4 zile (${servings === 2 ? '2 persoane × 4 zile' : '1 persoană × 4 zile'})`,
+      cookDayLabel: spec.ziGatire,
+      daysLabel:
+        cycle === 'A' ? 'Luni, Marți, Miercuri' : 'Joi, Vineri, Sâmbătă, Duminică',
+      daysCount: spec.portiiPer1Persoana,
+      servings,
+      totalPortions,
+      meal,
+      isCooked,
+      ingredients,
+      meats,
+      sidesAndBase,
+      vegetables,
+    };
   };
 
-  for (const dayKey of DAY_ORDER) {
-    const dayPlan = getResolvedDayPlan(weekNum, dayKey, prefs, season);
-    const freshTrip: ShoppingTripKey = dayPlan.sport.sesiuneCumparaturi; // 'Duminica' or 'Miercuri'
+  return [buildLot('A'), buildLot('B')];
+}
 
+/**
+ * STRICT Anti-Waste Shopping List for Cycle A (Duminică -> L-Mi ONLY) or Cycle B (Miercuri -> J-D ONLY).
+ * Splits strictly into:
+ *   1) Fresh (`esteCamara === false`) with exact "Folosit pentru: ..." usage badges
+ *   2) Pantry & Freezer (`esteCamara === true`) collapsible check-at-home section
+ */
+export function computeCycleShoppingPlan(
+  weekNum: number,
+  cycle: CycleId,
+  prefs: NutritionPreferencesState,
+  season: SeasonRecord
+): CycleShoppingPlan {
+  const days = CYCLE_DAYS[cycle];
+  const rotation = getRotationWeekPlan(weekNum);
+  const lotSpec = cycle === 'A' ? rotation.lotA : rotation.lotB;
+  const lotMeal = MEALS_BY_ID[lotSpec.mealId] || NUTRITION_MEALS[0];
+  const lotServings = getEffectiveLotServings(weekNum, cycle, prefs);
+  const lotDaysTiny = days.map((d) => DAY_TINY_LABELS[d]).join(', ');
+  const lotUsageLabel = `Lot ${cycle} — ${shortMealLabel(lotMeal.titlu)} (${lotDaysTiny})`;
+
+  const freshMap = new Map<string, AggregatedIngredient>();
+  const pantryMap = new Map<string, AggregatedIngredient>();
+
+  for (const dayKey of days) {
+    const dayPlan = getResolvedDayPlan(weekNum, dayKey, prefs, season);
     for (const slot of dayPlan.slots) {
+      const usageTag =
+        slot.slot === 'pranz'
+          ? lotUsageLabel
+          : `${shortMealLabel(slot.meal.titlu)} (${DAY_TINY_LABELS[dayKey]})`;
+
       for (const ing of slot.ingredients) {
-        const targetTrip: ShoppingTripKey = ing.esteCamara ? 'Camara' : freshTrip;
-        const map = buckets[targetTrip];
+        const targetMap = ing.esteCamara ? pantryMap : freshMap;
         const aggKey = `${ing.normalizedName.toLowerCase()}::${ing.unitate.toLowerCase()}`;
-        const cur = map.get(aggKey);
+        const cur = targetMap.get(aggKey);
         if (cur) {
-          cur.quantity = Math.round((cur.quantity + ing.scaledQuantity) * 10) / 10;
-          if (!cur.sources.includes(DAY_SHORT_LABELS[dayKey])) {
-            cur.sources.push(DAY_SHORT_LABELS[dayKey]);
-          }
+          cur.quantity = Math.round((cur.quantity + ing.scaledQuantity) * 100) / 100;
+          if (!cur.usedFor.includes(usageTag)) cur.usedFor.push(usageTag);
         } else {
-          map.set(aggKey, {
+          targetMap.set(aggKey, {
             key: aggKey,
             name: ing.normalizedName,
             quantity: ing.scaledQuantity,
@@ -521,59 +601,53 @@ export function computeShoppingLists(
             aisle: ing.raion,
             esteCamara: ing.esteCamara,
             lockedToSinglePerson: ing.lockedToSinglePerson,
-            sources: [DAY_SHORT_LABELS[dayKey]],
+            usedFor: [usageTag],
           });
         }
       }
     }
   }
 
-  const buildSummary = (
-    trip: ShoppingTripKey,
-    title: string,
-    subtitle: string
-  ): ShoppingTripSummary => {
-    const items = Array.from(buckets[trip].values());
-    const aisles = AISLE_ORDER.map((aisle) => ({
-      aisle,
-      items: items
-        .filter((i) => i.aisle === aisle)
-        .sort((a, b) => a.name.localeCompare(b.name, 'ro')),
-    })).filter((g) => g.items.length > 0);
+  const freshAll = Array.from(freshMap.values());
+  const pantryAll = Array.from(pantryMap.values());
 
-    return {
-      trip,
-      title,
-      subtitle,
-      aisles,
-      totalItemsCount: items.length,
-    };
-  };
+  const freshAisles = FRESH_AISLE_ORDER.map((aisle) => ({
+    aisle,
+    items: freshAll
+      .filter((i) => i.aisle === aisle)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ro')),
+  })).filter((g) => g.items.length > 0);
+
+  const pantryAisles = PANTRY_AISLE_ORDER.map((aisle) => ({
+    aisle,
+    items: pantryAll
+      .filter((i) => i.aisle === aisle)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ro')),
+  })).filter((g) => g.items.length > 0);
 
   return {
-    Duminica: buildSummary(
-      'Duminica',
-      'Drumul 1: Duminică (Luni–Miercuri)',
-      'Ingrediente proaspete pentru primele 3 zile — Lidl & Carrefour'
-    ),
-    Miercuri: buildSummary(
-      'Miercuri',
-      'Drumul 2: Miercuri (Joi–Duminică)',
-      'Ingrediente proaspete pentru a doua jumătate a săptămânii'
-    ),
-    Camara: buildSummary(
-      'Camara',
-      'Cămară & Congelator (Stoc 2–4 săptămâni)',
-      'Consum estimat pe această săptămână — verifică ce ai deja acasă'
-    ),
+    cycle,
+    weekNum,
+    title:
+      cycle === 'A'
+        ? 'Cumpărături Duminică (pt. Luni–Miercuri)'
+        : 'Cumpărături Miercuri (pt. Joi–Duminică)',
+    subtitle:
+      cycle === 'A'
+        ? `Strict pentru 3 zile (L–Mi) · include Lot A (${lotSpec.portiiPer1Persoana * lotServings} porții) + mesele rapide`
+        : `Strict pentru 4 zile (J–D) · include Lot B (${lotSpec.portiiPer1Persoana * lotServings} porții) + mesele rapide`,
+    shopDayLabel: cycle === 'A' ? 'Duminică' : 'Miercuri',
+    coversLabel: cycle === 'A' ? 'Luni–Miercuri (3 zile)' : 'Joi–Duminică (4 zile)',
+    lotMealTitle: lotMeal.titlu,
+    lotServings,
+    freshAisles,
+    pantryAisles,
+    freshCount: freshAll.length,
+    pantryCount: pantryAll.length,
   };
 }
 
-/**
- * 1-Tap Copy for Gemini: produces a clean, complete Romanian recipe prompt
- * containing the meal title, visual description, exact 1x/2x scaled ingredients
- * with seasonal substitutions, spices, and digestive/anti-LDL cooking constraints.
- */
+/** 1-Tap Copy for Gemini on any daily meal card */
 export function buildGeminiRecipePrompt(
   slot: ResolvedMealSlot,
   season: SeasonRecord
@@ -587,11 +661,9 @@ export function buildGeminiRecipePrompt(
     })
     .join('\n');
 
-  const spicesLine = slot.meal.condimente.join(', ');
-  const modeNote =
-    slot.meal.tipGatire === 'Batch 3-4 zile'
-      ? 'Notă: preparatul este gândit pentru Batch Cooking (rezistă 3-4 zile la frigider în caserole).'
-      : `Notă: preparat rapid (~${slot.meal.timpMinute} min).`;
+  const modeNote = slot.lotPortionLabel
+    ? `Notă: preparat Batch (${slot.lotPortionLabel}, rezistă 3–4 zile la frigider).`
+    : `Notă: preparat rapid (~${slot.meal.timpMinute} min).`;
 
   return [
     `Dă-mi rețeta exactă, pas cu pas, clară și ușor de gătit pentru:`,
@@ -602,34 +674,61 @@ export function buildGeminiRecipePrompt(
     `Ingrediente exacte (${portionsText}):`,
     ingredientsLines,
     ``,
-    `Condimente: ${spicesLine}`,
+    `Condimente: ${slot.meal.condimente.join(', ')}`,
     modeNote,
     ``,
-    `Reguli obligatorii de gătire: digestie blândă (legume gătite moale, fără prăjeli, fără coji tari/nuci întregi), anti-LDL (uleiul de măsline extravirgin pus la final / gătire la cuptor, abur sau tigaie antiaderentă). Include timpi, temperaturi și sfaturi rapide ca să iasă foarte gustos.`,
+    `Reguli obligatorii: digestie blândă (legume gătite moale, fără prăjeli, fără coji tari/nuci întregi), anti-LDL (uleiul de măsline extravirgin pus la final / gătire la cuptor, abur sau tigaie antiaderentă). Include timpi, temperaturi și sfaturi rapide.`,
   ].join('\n');
 }
 
-export function formatShoppingListAsText(
-  weekNum: number,
+/** 1-Tap Copy for Gemini on an entire Batch Cooking Lot (3/6 or 4/8 portions) */
+export function buildBatchLotGeminiPrompt(
+  lot: CycleBatchPlan,
+  season: SeasonRecord
+): string {
+  const ingredientsLines = lot.ingredients
+    .map((i) => `- ${i.displayName}: ${formatQuantity(i.scaledQuantity, i.unitate)}`)
+    .join('\n');
+
+  return [
+    `Dă-mi rețeta completă pas cu pas pentru sesiunea mea de Batch Cooking (${lot.lotLabel} · ${lot.cookDayLabel}):`,
+    `🍲 ${lot.meal.titlu} — TOTAL ${lot.totalPortions} porții (${lot.daysLabel}, ${lot.servings} pers.) · Sezon: ${season.nume}`,
+    ``,
+    `Cum trebuie să arate: ${lot.meal.descriereVizuala}`,
+    ``,
+    `Ingrediente totale de pus în oală/tavă (${lot.totalPortions} porții):`,
+    ingredientsLines,
+    ``,
+    `Condimente: ${lot.meal.condimente.join(', ')}`,
+    ``,
+    `Reguli obligatorii: digestie blândă (legume gătite moale, fără prăjeli), anti-LDL (uleiul de măsline extravirgin pus la final), plus sfaturi cum să porționez și să păstrez cele ${lot.totalPortions} caserole ca să rămână fragede ${lot.daysCount} zile la frigider.`,
+  ].join('\n');
+}
+
+export function formatCycleShoppingAsText(
+  plan: CycleShoppingPlan,
   rotationWeekName: string,
   season: SeasonRecord,
-  summary: ShoppingTripSummary,
   checkedMap: Record<string, boolean>,
-  manualItems: { name: string; aisle: AisleName; checked: boolean }[],
-  makeKey: (itemKey: string) => string
+  manualItems: { name: string; aisle: FreshAisleName; checked: boolean }[],
+  makeKey: (section: 'fresh' | 'pantry', itemKey: string) => string,
+  includePantry = true
 ): string {
   const lines: string[] = [
-    `🛒 ${summary.title}`,
-    `Săptămâna ${weekNum}/52 · ${rotationWeekName} · Sezon: ${season.nume}`,
+    `🛒 ${plan.title}`,
+    `Săptămâna ${plan.weekNum}/52 · ${rotationWeekName} · Sezon: ${season.nume}`,
+    `Lot ${plan.cycle} (${plan.lotServings} pers.): ${plan.lotMealTitle}`,
     '',
+    '=== DE CUMPĂRAT ACUM — PROASPĂT ===',
   ];
 
-  for (const grp of summary.aisles) {
+  for (const grp of plan.freshAisles) {
     lines.push(`▸ ${grp.aisle}`);
     for (const item of grp.items) {
-      const done = Boolean(checkedMap[makeKey(item.key)]);
-      const mark = done ? '[x]' : '[ ]';
-      lines.push(`  ${mark} ${item.name} — ${formatQuantity(item.quantity, item.unit)}`);
+      const done = Boolean(checkedMap[makeKey('fresh', item.key)]);
+      lines.push(
+        `  ${done ? '[x]' : '[ ]'} ${item.name} — ${formatQuantity(item.quantity, item.unit)} (${item.usedFor.join(', ')})`
+      );
     }
     lines.push('');
   }
@@ -640,6 +739,19 @@ export function formatShoppingListAsText(
       lines.push(`  ${m.checked ? '[x]' : '[ ]'} ${m.name} (${m.aisle})`);
     }
     lines.push('');
+  }
+
+  if (includePantry && plan.pantryAisles.length > 0) {
+    lines.push('=== VERIFICĂ ACASĂ (CĂMARĂ & CONGELATOR) ===');
+    for (const grp of plan.pantryAisles) {
+      lines.push(`▸ ${grp.aisle}`);
+      for (const item of grp.items) {
+        const done = Boolean(checkedMap[makeKey('pantry', item.key)]);
+        lines.push(
+          `  ${done ? '[x]' : '[ ]'} ${item.name} — ${formatQuantity(item.quantity, item.unit)}`
+        );
+      }
+    }
   }
 
   return lines.join('\n').trim();

@@ -11,17 +11,21 @@ export type DayKey =
 
 export type SportDayType = 'FORTA' | 'CARDIO' | 'PAUZA';
 
-export type ShoppingTripKey = 'Duminica' | 'Miercuri' | 'Camara';
+export type CycleId = 'A' | 'B';
 
-export type BatchLotKey = 'Lot A' | 'Lot B' | 'Proaspat';
-
-export type AisleName =
+export type FreshAisleName =
   | 'Carne & Pește'
   | 'Lactate & Ouă'
   | 'Legume & Fructe'
+  | 'Brutărie';
+
+export type PantryAisleName =
+  | 'Congelator'
   | 'Cămară & Cereale'
   | 'Condimente & Ceai'
   | 'Suplimente';
+
+export type AisleName = FreshAisleName | PantryAisleName;
 
 export interface MealIngredient {
   nume: string;
@@ -55,13 +59,24 @@ export interface SportProgramDay {
   eticheta: string;
   tintaKcal: number;
   limitaSaturate: number;
-  sesiuneCumparaturi: 'Duminica' | 'Miercuri';
-  lotBatch: BatchLotKey;
+  ciclu: CycleId;
+  ziCumparaturi: 'Duminica' | 'Miercuri';
+  portieLot: string; // e.g. "1/3", "2/3", "3/3", "1/4".."4/4"
+}
+
+export interface RotationLotSpec {
+  mealId: string;
+  zile: DayKey[];
+  portiiPer1Persoana: number; // 3 for Lot A, 4 for Lot B
+  ziGatire: string;
+  ziCumparaturi: string;
 }
 
 export interface RotationWeekPlan {
   id: 1 | 2 | 3 | 4;
   nume: string;
+  lotA: RotationLotSpec;
+  lotB: RotationLotSpec;
   zile: Record<DayKey, Record<MealCategory, string>>;
 }
 
@@ -100,24 +115,24 @@ export interface SpicePharmacyItem {
 export interface ManualShoppingItem {
   id: string;
   name: string;
-  trip: ShoppingTripKey;
-  aisle: AisleName;
+  cycle: CycleId;
+  aisle: FreshAisleName;
   checked: boolean;
 }
 
 export interface NutritionPreferencesState {
   globalServings: 1 | 2;
-  /** Key format: `${weekNum}:${dayKey}:${slot}` */
+  /** Per-Lot cooking multiplier: `${weekNum}:${cycle}` -> 1 | 2 */
+  lotServingsOverrides: Record<string, 1 | 2>;
+  /** Per-fast-meal multiplier: `${weekNum}:${dayKey}:${slot}` -> 1 | 2 */
   mealServingsOverrides: Record<string, 1 | 2>;
-  /** Key format: `${weekNum}:${dayKey}:${slot}` -> mealId */
-  mealSwaps: Record<string, string>;
   /** Key format: YYYY-MM-DD */
   supplementsCheckedByDate: Record<string, { proteina?: boolean; creatina?: boolean }>;
-  /** Key format: YYYY-MM-DD (whether user checked the optional Strength Boost card) */
+  /** Key format: YYYY-MM-DD */
   strengthBoostCheckedByDate: Record<string, boolean>;
-  /** Key format: `${weekNum}:${trip}:${normalizedKey}` */
+  /** Key format: `${weekNum}:${cycle}:${section}:${itemKey}` */
   shoppingChecked: Record<string, boolean>;
-  /** Key format: `${weekNum}:${lotKey}` */
+  /** Key format: `${weekNum}:${cycle}` -> true when Lot A or Lot B is cooked & in fridge */
   batchLotsChecked: Record<string, boolean>;
   manualShoppingItems: ManualShoppingItem[];
 }
@@ -137,14 +152,13 @@ export interface ResolvedIngredient {
 export interface ResolvedMealSlot {
   slot: MealCategory;
   slotLabel: string;
-  /** Stable Cronica dailyLog.mealsCompleted slot key */
   completionKey: string;
   meal: MealRecord;
-  defaultMealId: string;
-  isSwapped: boolean;
   servings: 1 | 2;
-  hasCustomServings: boolean;
-  batchLot: BatchLotKey | null;
+  /** Non-null on Lunch (`pranz`) which is strictly tied to Lot A or Lot B */
+  lotCycle: CycleId | null;
+  lotPortionLabel: string | null; // e.g. "Din Lot A (gătit Duminică) — Porția 1/3"
+  isLotCooked: boolean;
   ingredients: ResolvedIngredient[];
 }
 
@@ -157,7 +171,6 @@ export interface ResolvedDayPlan {
   sport: SportProgramDay;
   season: SeasonRecord;
   slots: ResolvedMealSlot[];
-  /** Slot carrying the daily 2-scoop protein powder (if any) */
   proteinMealSlots: ResolvedMealSlot[];
   totalMacros1Pers: MealMacros;
 }
@@ -170,37 +183,57 @@ export interface AggregatedIngredient {
   aisle: AisleName;
   esteCamara: boolean;
   lockedToSinglePerson: boolean;
-  sources: string[];
+  usedFor: string[];
 }
 
-export interface BatchMealEntry {
-  mealId: string;
-  title: string;
-  dayLabels: string[];
-  totalPortions: number;
-  timeMinutes: number;
-  spices: string[];
-}
-
-export interface BatchLotSummary {
-  lotKey: BatchLotKey;
+export interface CycleBatchPlan {
+  cycle: CycleId;
+  weekNum: number;
+  lotLabel: string; // "Lot A" | "Lot B"
   title: string;
   subtitle: string;
-  estimatedMinutes: number;
-  meals: BatchMealEntry[];
+  cookDayLabel: string; // "Duminică" | "Miercuri seara"
+  daysLabel: string; // "Luni, Marți, Miercuri" | "Joi, Vineri, Sâmbătă, Duminică"
+  daysCount: number; // 3 | 4
+  servings: 1 | 2;
+  totalPortions: number; // 3/6 or 4/8
+  meal: MealRecord;
+  isCooked: boolean;
+  ingredients: ResolvedIngredient[];
   meats: AggregatedIngredient[];
   sidesAndBase: AggregatedIngredient[];
   vegetables: AggregatedIngredient[];
-  spices: string[];
 }
 
-export interface ShoppingTripSummary {
-  trip: ShoppingTripKey;
+export interface CycleShoppingPlan {
+  cycle: CycleId;
+  weekNum: number;
   title: string;
   subtitle: string;
-  aisles: {
-    aisle: AisleName;
+  shopDayLabel: string;
+  coversLabel: string;
+  lotMealTitle: string;
+  lotServings: 1 | 2;
+  freshAisles: {
+    aisle: FreshAisleName;
     items: AggregatedIngredient[];
   }[];
-  totalItemsCount: number;
+  pantryAisles: {
+    aisle: PantryAisleName;
+    items: AggregatedIngredient[];
+  }[];
+  freshCount: number;
+  pantryCount: number;
+}
+
+export interface PrepBannerInfo {
+  targetCycle: CycleId;
+  targetWeekNum: number;
+  title: string;
+  subtitle: string;
+  shopButtonLabel: string;
+  cookButtonLabel: string;
+  lotMealTitle: string;
+  totalPortions: number;
+  isCooked: boolean;
 }

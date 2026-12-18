@@ -1,68 +1,75 @@
 {
-  "nota": "Fiecare dintre cele 28 de zile include EXACT o singura masa cu pudra proteica (2 cupe = 22g) pentru a evita dubla numarare.",
+  "nota": "Meniu 100% FIX si sincronizat: Lot A (gatit Duminica) = 1 singur fel x 3 zile (L-Mi). Lot B (gatit Miercuri) = 1 singur fel x 4 zile (J-D). Exact 1 masa cu pudra proteica pe zi.",
   "programSport": {
     "luni": {
       "tip": "FORTA",
       "eticheta": "Upper A — Forță",
       "tintaKcal": 2100,
       "limitaSaturate": 18,
-      "sesiuneCumparaturi": "Duminica",
-      "lotBatch": "Lot A"
+      "ciclu": "A",
+      "ziCumparaturi": "Duminica",
+      "portieLot": "1/3"
     },
     "marti": {
       "tip": "FORTA",
       "eticheta": "Lower A — Forță",
       "tintaKcal": 2100,
       "limitaSaturate": 18,
-      "sesiuneCumparaturi": "Duminica",
-      "lotBatch": "Lot A"
+      "ciclu": "A",
+      "ziCumparaturi": "Duminica",
+      "portieLot": "2/3"
     },
     "miercuri": {
       "tip": "CARDIO",
-      "eticheta": "Bandă înclinată + Batch Lot B seara",
+      "eticheta": "Bandă înclinată + Cumpărături/Gătit Lot B",
       "tintaKcal": 1900,
       "limitaSaturate": 15,
-      "sesiuneCumparaturi": "Duminica",
-      "lotBatch": "Lot A"
+      "ciclu": "A",
+      "ziCumparaturi": "Duminica",
+      "portieLot": "3/3"
     },
     "joi": {
       "tip": "FORTA",
       "eticheta": "Upper B — Forță",
       "tintaKcal": 2100,
       "limitaSaturate": 18,
-      "sesiuneCumparaturi": "Miercuri",
-      "lotBatch": "Lot B"
+      "ciclu": "B",
+      "ziCumparaturi": "Miercuri",
+      "portieLot": "1/4"
     },
     "vineri": {
       "tip": "FORTA",
       "eticheta": "Lower B — Forță",
       "tintaKcal": 2100,
       "limitaSaturate": 18,
-      "sesiuneCumparaturi": "Miercuri",
-      "lotBatch": "Lot B"
+      "ciclu": "B",
+      "ziCumparaturi": "Miercuri",
+      "portieLot": "2/4"
     },
     "sambata": {
       "tip": "PAUZA",
       "eticheta": "Plimbare + Spate",
       "tintaKcal": 1920,
       "limitaSaturate": 15,
-      "sesiuneCumparaturi": "Miercuri",
-      "lotBatch": "Lot B"
+      "ciclu": "B",
+      "ziCumparaturi": "Miercuri",
+      "portieLot": "3/4"
     },
     "duminica": {
       "tip": "PAUZA",
-      "eticheta": "Plimbare + Batch Lot A",
+      "eticheta": "Plimbare + Cumpărături/Gătit Lot A",
       "tintaKcal": 1920,
       "limitaSaturate": 15,
-      "sesiuneCumparaturi": "Miercuri",
-      "lotBatch": "Proaspat"
+      "ciclu": "B",
+      "ziCumparaturi": "Miercuri",
+      "portieLot": "4/4"
     }
   },
   "boostZiForta": {
     "activPeTip": "FORTA",
     "titlu": "Boost Carbohidrați Zi de Forță (+160 kcal)",
     "optiuni": [
-      "1 banană medie extra înainte/după antrenament (+105 kcal) + 10g unt fin arahide (+60 kcal)",
+      "1 banană medie extra pre/post antrenament (+105 kcal) + 10g unt fin arahide (+60 kcal)",
       "SAU +40g orez basmati / cartofi la prânz (+145 kcal)",
       "SAU +1 felie pâine cu maia + 1 fruct copt (+165 kcal)"
     ]
@@ -70,7 +77,30 @@
   "saptamani": [
     {
       "id": 1,
-      "nume": "Săptămâna 1 — Clasic Echilibrat",
+      "nume": "Săptămâna 1 — Pui Auriu & Curcan Mediteranean",
+      "lotA": {
+        "mealId": "P1",
+        "zile": [
+          "luni",
+          "marti",
+          "miercuri"
+        ],
+        "portiiPer1Persoana": 3,
+        "ziGatire": "Duminică",
+        "ziCumparaturi": "Duminică"
+      },
+      "lotB": {
+        "mealId": "P2",
+        "zile": [
+          "joi",
+          "vineri",
+          "sambata",
+          "duminica"
+        ],
+        "portiiPer1Persoana": 4,
+        "ziGatire": "Miercuri seara",
+        "ziCumparaturi": "Miercuri"
+      },
       "zile": {
         "luni": {
           "mic_dejun": "MD1",
@@ -86,13 +116,13 @@
         },
         "miercuri": {
           "mic_dejun": "MD1",
-          "pranz": "P4",
+          "pranz": "P1",
           "gustare": "G3",
-          "cina": "C3"
+          "cina": "C6"
         },
         "joi": {
           "mic_dejun": "MD3",
-          "pranz": "P3",
+          "pranz": "P2",
           "gustare": "G1",
           "cina": "C3"
         },
@@ -100,83 +130,129 @@
           "mic_dejun": "MD5",
           "pranz": "P2",
           "gustare": "G1",
-          "cina": "C4"
+          "cina": "C2"
         },
         "sambata": {
           "mic_dejun": "MD4",
-          "pranz": "C2",
-          "gustare": "G3",
-          "cina": "P3"
-        },
-        "duminica": {
-          "mic_dejun": "MD1",
           "pranz": "P2",
           "gustare": "G4",
           "cina": "C4"
+        },
+        "duminica": {
+          "mic_dejun": "MD6",
+          "pranz": "P2",
+          "gustare": "G3",
+          "cina": "C6"
         }
       }
     },
     {
       "id": 2,
-      "nume": "Săptămâna 2 — Mediteranean & Curcan",
+      "nume": "Săptămâna 2 — Paste cu Pui & Chiftele de Curcan",
+      "lotA": {
+        "mealId": "P3",
+        "zile": [
+          "luni",
+          "marti",
+          "miercuri"
+        ],
+        "portiiPer1Persoana": 3,
+        "ziGatire": "Duminică",
+        "ziCumparaturi": "Duminică"
+      },
+      "lotB": {
+        "mealId": "P5",
+        "zile": [
+          "joi",
+          "vineri",
+          "sambata",
+          "duminica"
+        ],
+        "portiiPer1Persoana": 4,
+        "ziGatire": "Miercuri seara",
+        "ziCumparaturi": "Miercuri"
+      },
       "zile": {
         "luni": {
           "mic_dejun": "MD3",
-          "pranz": "P2",
+          "pranz": "P3",
           "gustare": "G1",
-          "cina": "C4"
+          "cina": "C1"
         },
         "marti": {
           "mic_dejun": "MD5",
-          "pranz": "P4",
+          "pranz": "P3",
           "gustare": "G1",
           "cina": "C2"
         },
         "miercuri": {
           "mic_dejun": "MD1",
-          "pranz": "P2",
-          "gustare": "G3",
-          "cina": "C1"
+          "pranz": "P3",
+          "gustare": "G4",
+          "cina": "C4"
         },
         "joi": {
           "mic_dejun": "MD2",
-          "pranz": "P1",
+          "pranz": "P5",
           "gustare": "G1",
           "cina": "C3"
         },
         "vineri": {
           "mic_dejun": "MD1",
-          "pranz": "P1",
+          "pranz": "P5",
           "gustare": "G5",
-          "cina": "C6"
+          "cina": "C2"
         },
         "sambata": {
           "mic_dejun": "MD4",
-          "pranz": "C2",
-          "gustare": "G4",
-          "cina": "P5"
+          "pranz": "P5",
+          "gustare": "G3",
+          "cina": "C6"
         },
         "duminica": {
           "mic_dejun": "MD6",
           "pranz": "P5",
           "gustare": "G2",
-          "cina": "C1"
+          "cina": "C4"
         }
       }
     },
     {
       "id": 3,
-      "nume": "Săptămâna 3 — Confort Digestiv & Chiftele",
+      "nume": "Săptămâna 3 — Supă Linte cu Pui & Mâncărică de Curcan",
+      "lotA": {
+        "mealId": "P4",
+        "zile": [
+          "luni",
+          "marti",
+          "miercuri"
+        ],
+        "portiiPer1Persoana": 3,
+        "ziGatire": "Duminică",
+        "ziCumparaturi": "Duminică"
+      },
+      "lotB": {
+        "mealId": "P7",
+        "zile": [
+          "joi",
+          "vineri",
+          "sambata",
+          "duminica"
+        ],
+        "portiiPer1Persoana": 4,
+        "ziGatire": "Miercuri seara",
+        "ziCumparaturi": "Miercuri"
+      },
       "zile": {
         "luni": {
           "mic_dejun": "MD1",
-          "pranz": "P5",
+          "pranz": "P4",
           "gustare": "G2",
           "cina": "C1"
         },
         "marti": {
           "mic_dejun": "MD2",
-          "pranz": "P5",
+          "pranz": "P4",
           "gustare": "G1",
           "cina": "C2"
         },
@@ -188,33 +264,56 @@
         },
         "joi": {
           "mic_dejun": "MD1",
-          "pranz": "P3",
+          "pranz": "P7",
           "gustare": "G5",
-          "cina": "C4"
+          "cina": "C3"
         },
         "vineri": {
           "mic_dejun": "MD2",
-          "pranz": "P3",
+          "pranz": "P7",
           "gustare": "G1",
-          "cina": "C3"
+          "cina": "C2"
         },
         "sambata": {
           "mic_dejun": "MD4",
-          "pranz": "C2",
+          "pranz": "P7",
           "gustare": "G3",
-          "cina": "P1"
+          "cina": "C4"
         },
         "duminica": {
           "mic_dejun": "MD3",
-          "pranz": "P1",
+          "pranz": "P7",
           "gustare": "G1",
-          "cina": "C4"
+          "cina": "C6"
         }
       }
     },
     {
       "id": 4,
-      "nume": "Săptămâna 4 — Pilaf, Spanac & Diversitate",
+      "nume": "Săptămâna 4 — Pilaf Cremos & Ostropel Slab de Pui",
+      "lotA": {
+        "mealId": "P6",
+        "zile": [
+          "luni",
+          "marti",
+          "miercuri"
+        ],
+        "portiiPer1Persoana": 3,
+        "ziGatire": "Duminică",
+        "ziCumparaturi": "Duminică"
+      },
+      "lotB": {
+        "mealId": "P8",
+        "zile": [
+          "joi",
+          "vineri",
+          "sambata",
+          "duminica"
+        ],
+        "portiiPer1Persoana": 4,
+        "ziGatire": "Miercuri seara",
+        "ziCumparaturi": "Miercuri"
+      },
       "zile": {
         "luni": {
           "mic_dejun": "MD2",
@@ -230,33 +329,33 @@
         },
         "miercuri": {
           "mic_dejun": "MD6",
-          "pranz": "P4",
+          "pranz": "P6",
           "gustare": "G2",
-          "cina": "C1"
+          "cina": "C4"
         },
         "joi": {
           "mic_dejun": "MD5",
-          "pranz": "P2",
+          "pranz": "P8",
           "gustare": "G1",
-          "cina": "C5"
+          "cina": "C1"
         },
         "vineri": {
           "mic_dejun": "MD1",
-          "pranz": "P2",
+          "pranz": "P8",
           "gustare": "G4",
-          "cina": "C4"
+          "cina": "C2"
         },
         "sambata": {
           "mic_dejun": "MD4",
-          "pranz": "C2",
+          "pranz": "P8",
           "gustare": "G2",
-          "cina": "P3"
+          "cina": "C6"
         },
         "duminica": {
           "mic_dejun": "MD1",
-          "pranz": "P2",
-          "gustare": "G3",
-          "cina": "C1"
+          "pranz": "P8",
+          "gustare": "G6",
+          "cina": "C4"
         }
       }
     }
